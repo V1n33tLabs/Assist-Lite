@@ -205,7 +205,7 @@ export function AddAccountModal({ open, onClose, riotClientPath, onCaptured }: A
                       <p className="font-semibold">Waiting for Riot Client login…</p>
                       <p className="mt-0.5 opacity-80">
                         Sign in inside the Riot Client window and check &ldquo;Stay signed in&rdquo;.
-                        Assist Lite will auto-import your account as soon as you&apos;re in!
+                        Valet will auto-import your account as soon as you&apos;re in!
                       </p>
                     </div>
                   </div>

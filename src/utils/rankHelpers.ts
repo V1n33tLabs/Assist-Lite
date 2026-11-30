@@ -22,17 +22,6 @@ export function getRankLabel(tier: RankTier, division: number): string {
 }
 
 export function getRankIconUrl(tier: RankTier, division: number = 1): string {
-  // Episode 9 / Current competitive tier mapping
-  // 0: Unranked
-  // 3,4,5: Iron 1,2,3
-  // 6,7,8: Bronze 1,2,3
-  // 9,10,11: Silver 1,2,3
-  // 12,13,14: Gold 1,2,3
-  // 15,16,17: Platinum 1,2,3
-  // 18,19,20: Diamond 1,2,3
-  // 21,22,23: Ascendant 1,2,3
-  // 24,25,26: Immortal 1,2,3
-  // 27: Radiant
   const baseMap: Record<RankTier, number> = {
     Unranked: 0,
     Iron: 3,
@@ -53,6 +42,32 @@ export function getRankIconUrl(tier: RankTier, division: number = 1): string {
   }
 
   return `https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/${tierId}/largeicon.png`;
+}
+
+// Curated pool of high-quality official Valorant Agent Player Cards
+const CURATED_AGENT_CARDS = [
+  "https://media.valorant-api.com/playercards/3432dc3d-47da-4675-67ae-53adb1fdad5e/smallart.png", // Jett + Phoenix
+  "https://media.valorant-api.com/playercards/1fb0bee0-49db-fb51-b090-bc834babdb2b/smallart.png", // Reyna ID
+  "https://media.valorant-api.com/playercards/50ee5414-45cc-85f6-2ec8-cb96d86f6039/smallart.png", // Omen Mastery
+  "https://media.valorant-api.com/playercards/e9c8d760-4d06-4037-4882-6bab3610d9ea/smallart.png", // Jett Mastery
+  "https://media.valorant-api.com/playercards/20193915-488b-e8dc-edb8-7cbfe7a99b3c/smallart.png", // Yoru Mastery
+  "https://media.valorant-api.com/playercards/6380e65b-4685-904d-1e80-4ab266493bae/smallart.png", // Viper Mastery
+  "https://media.valorant-api.com/playercards/52995983-424c-9517-2fe8-3795e092edb8/smallart.png", // Sova Mastery
+  "https://media.valorant-api.com/playercards/970c5624-42b9-8808-387e-bd9bacb2ef13/smallart.png", // Iso Mastery
+  "https://media.valorant-api.com/playercards/e9368c54-41ba-5d07-f9aa-7f98650e9885/smallart.png", // Clove Mastery
+  "https://media.valorant-api.com/playercards/4e2283eb-44c4-dd2e-c0a3-9fbcf5c574fc/smallart.png", // Gekko Mastery
+  "https://media.valorant-api.com/playercards/e0d4094a-4ae9-ba8c-5a65-dc8cafbc7b96/smallart.png", // Fade Mastery
+];
+
+// Returns an account-unique agent card based on the account's PUUID, ID, or Riot ID
+export function getUniqueAccountCard(identifier?: string): string {
+  if (!identifier) return CURATED_AGENT_CARDS[0];
+  let hash = 0;
+  for (let i = 0; i < identifier.length; i++) {
+    hash = (hash * 31 + identifier.charCodeAt(i)) % 2147483647;
+  }
+  const index = Math.abs(hash) % CURATED_AGENT_CARDS.length;
+  return CURATED_AGENT_CARDS[index];
 }
 
 export function formatVP(amount: number): string {

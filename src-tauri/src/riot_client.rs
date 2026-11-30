@@ -73,10 +73,13 @@ pub fn find_riot_client_exe(custom_path: Option<&str>) -> Result<PathBuf, String
     Err("Could not find RiotClientServices.exe. Set the path in Settings.".to_string())
 }
 
-/// Kills running Riot Client and VALORANT processes
+/// Kills running Riot Client and VALORANT processes silently without console window popups
 pub fn kill_riot_processes() {
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
         for proc_name in [
             "VALORANT-Win64-Shipping.exe",
             "VALORANT.exe",
@@ -87,6 +90,7 @@ pub fn kill_riot_processes() {
         ] {
             let _ = Command::new("taskkill")
                 .args(["/F", "/IM", proc_name])
+                .creation_flags(CREATE_NO_WINDOW)
                 .output();
         }
         std::thread::sleep(std::time::Duration::from_millis(800));

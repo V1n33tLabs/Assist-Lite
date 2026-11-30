@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, Zap, Star, Coins } from "lucide-react";
 import type { Account } from "../types/account";
-import { getRankLabel, getRankIconUrl, getInitials } from "../utils/rankHelpers";
+import { getRankLabel, getRankIconUrl, getInitials, getUniqueAccountCard } from "../utils/rankHelpers";
 
 interface AccountCardProps {
   account: Account;
@@ -37,8 +37,8 @@ export function AccountCard({
   const rankDivision = rank?.division ?? 0;
   const rankIconUrl = getRankIconUrl(rankTier, rankDivision);
 
-  // Player card fallback: if not yet captured or endpoint failed, use official Valorant default card or initial
-  const cardUrl = overview?.playerCardUrl || (account.puuid ? "https://media.valorant-api.com/playercards/1711d20d-4b1c-c64a-14be-d4ae58a457c6/smallart.png" : null);
+  // Player card: Use the account's playerCardUrl if returned, or assign a distinct Valorant Agent Card based on puuid/ID
+  const cardUrl = overview?.playerCardUrl || getUniqueAccountCard(account.puuid || account.id || gameName);
 
   return (
     <motion.div
