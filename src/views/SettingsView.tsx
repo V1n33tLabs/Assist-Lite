@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { FolderOpen, Info, Search, Heart } from "lucide-react";
+import { FolderOpen, Info, Search, Heart, ExternalLink } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 interface SettingsViewProps {
   riotClientPath: string;
@@ -94,7 +95,7 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
                   <div className="flex items-center gap-2">
                     <span className="font-black text-lg text-white tracking-wider">VALET</span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff4655]/20 text-[#ff4655] border border-[#ff4655]/30">
-                      v0.2.0
+                      v0.2.1
                     </span>
                   </div>
                   <p className="text-xs text-gray-300 mt-0.5 font-medium">
@@ -105,8 +106,18 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
             </div>
 
             <div className="divide-y divide-white/5">
-              <InfoRow label="Creator & Lead Developer" value="Vineet Shah" highlight />
-              <InfoRow label="Application Version" value="0.2.0 (Stable)" />
+              <div className="flex items-center justify-between py-2.5">
+                <span className="text-xs text-gray-400 font-medium">Creator & Lead Developer</span>
+                <button
+                  onClick={() => openUrl("https://github.com/vineetshah11")}
+                  className="flex items-center gap-1.5 text-xs font-mono font-bold text-[#ff4655] hover:text-[#ff7885] transition-colors cursor-pointer group"
+                  title="Open Vineet's GitHub profile in browser"
+                >
+                  <span className="underline decoration-dotted underline-offset-4">Vineet Shah (@vineetshah11)</span>
+                  <ExternalLink size={12} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+              </div>
+              <InfoRow label="Application Version" value="0.2.1 (Stable)" />
               <InfoRow label="Engine" value="Rust + Local RSO Session Protocol" />
               <InfoRow label="Frontend Stack" value="Tauri v2 + React 19 + Tailwind v4" />
               <InfoRow label="Vanguard Compliance" value="100% Safe (Uses official Riot Client)" />
@@ -114,13 +125,20 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
 
             {/* Footer Credits */}
             <div className="pt-2 flex items-center justify-between text-xs text-gray-400 border-t border-white/5">
-              <div className="flex items-center gap-1.5 text-gray-300 font-medium">
+              <button
+                onClick={() => openUrl("https://github.com/vineetshah11")}
+                className="flex items-center gap-1.5 text-gray-300 hover:text-white transition-colors cursor-pointer"
+              >
                 <Heart size={13} className="text-[#ff4655] fill-[#ff4655]/40" />
                 <span>Crafted by Vineet Shah</span>
-              </div>
-              <span className="text-[11px] text-gray-500 font-mono">
-                Open Source Edition
-              </span>
+              </button>
+              <button
+                onClick={() => openUrl("https://github.com/vineetshah11/Assist-Lite")}
+                className="text-[11px] text-gray-400 hover:text-[#ff4655] font-mono flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <span>GitHub Repository</span>
+                <ExternalLink size={11} />
+              </button>
             </div>
           </div>
         </SettingsSection>

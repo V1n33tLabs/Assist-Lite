@@ -39,6 +39,8 @@ export function AccountCard({
 
   // Player card: Use the account's playerCardUrl if returned, or assign a distinct Valorant Agent Card based on puuid/ID
   const cardUrl = overview?.playerCardUrl || getUniqueAccountCard(account.puuid || account.id || gameName);
+  // Wide banner artwork from valorant-api
+  const wideBannerUrl = cardUrl ? cardUrl.replace("smallart.png", "wideart.png") : null;
 
   return (
     <motion.div
@@ -50,26 +52,38 @@ export function AccountCard({
       className="group relative rounded-2xl overflow-hidden transition-all duration-300 border"
       style={{
         background: isActive 
-          ? "linear-gradient(145deg, #16151f 0%, #101017 100%)" 
-          : "linear-gradient(145deg, #13131b 0%, #0d0d13 100%)",
-        borderColor: isActive ? "rgba(255, 70, 85, 0.65)" : "rgba(255, 255, 255, 0.08)",
+          ? "linear-gradient(145deg, #181622 0%, #101017 100%)" 
+          : "linear-gradient(145deg, #13131c 0%, #0d0d14 100%)",
+        borderColor: isActive ? "rgba(255, 70, 85, 0.75)" : "rgba(255, 255, 255, 0.08)",
         boxShadow: isActive 
-          ? "0 10px 30px -5px rgba(255, 70, 85, 0.25), 0 0 0 1px rgba(255, 70, 85, 0.15) inset" 
-          : "0 4px 20px -2px rgba(0, 0, 0, 0.4)",
+          ? "0 14px 34px -5px rgba(255, 70, 85, 0.3), 0 0 0 1px rgba(255, 70, 85, 0.25) inset" 
+          : "0 4px 20px -2px rgba(0, 0, 0, 0.5)",
       }}
     >
+      {/* Background Player Card Wide Art Glow Overlay */}
+      {wideBannerUrl && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+          <img
+            src={wideBannerUrl}
+            alt=""
+            className="w-full h-32 object-cover object-top opacity-15 filter blur-[1px] group-hover:opacity-25 transition-opacity duration-300"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#101017]/90 to-[#101017]" />
+        </div>
+      )}
+
       {/* Ambient glow accent along the top edge for active account */}
       {isActive && (
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#ff4655] to-transparent shadow-[0_0_12px_#ff4655]" />
+        <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-transparent via-[#ff4655] to-transparent shadow-[0_0_16px_#ff4655] z-10" />
       )}
 
       {/* Top Banner / Card Content Area */}
-      <div className="p-4 sm:p-5">
+      <div className="p-4 sm:p-5 relative z-10">
         {/* Row 1: Profile Player Card + Riot ID + Active/Switch Button */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
             {/* Player Card Avatar with subtle neon outline */}
-            <div className="relative w-13 h-13 rounded-2xl overflow-hidden shrink-0 bg-[#191924] border border-white/10 flex items-center justify-center shadow-lg group-hover:border-white/20 transition-all">
+            <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-[#191924] border border-white/10 flex items-center justify-center shadow-lg group-hover:border-white/20 transition-all">
               {cardUrl ? (
                 <img
                   src={cardUrl}
@@ -85,18 +99,18 @@ export function AccountCard({
                 </span>
               )}
               {isActive && (
-                <div className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-[#00f0d6] border-2 border-[#12131b] shadow-[0_0_8px_#00f0d6]" />
+                <div className="absolute bottom-1 right-1 w-3 h-3 rounded-full bg-[#00f0d6] border-2 border-[#12131b] shadow-[0_0_10px_#00f0d6]" />
               )}
             </div>
 
             {/* Game Name & Tag */}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 truncate">
-                <span className="font-bold text-[16px] text-white tracking-tight truncate group-hover:text-red-100 transition-colors">
+                <span className="font-black text-[17px] text-white tracking-tight truncate group-hover:text-red-100 transition-colors">
                   {gameName}
                 </span>
                 {tagLine && (
-                  <span className="text-xs text-gray-400 font-mono font-medium shrink-0 bg-white/[0.04] px-1.5 py-0.5 rounded-md border border-white/5">
+                  <span className="text-xs text-gray-300 font-mono font-medium shrink-0 bg-white/[0.08] px-1.5 py-0.5 rounded-md border border-white/10">
                     #{tagLine}
                   </span>
                 )}
@@ -107,7 +121,7 @@ export function AccountCard({
                     {account.displayName} •
                   </span>
                 )}
-                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/[0.06] text-gray-300 border border-white/5">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/[0.08] text-gray-300 border border-white/5">
                   {account.region ?? "AP"}
                 </span>
               </div>
@@ -123,10 +137,10 @@ export function AccountCard({
                   onLaunch();
                 }}
                 disabled={launching}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#ff4655] hover:bg-[#ff5e6c] text-white transition-all cursor-pointer shadow-[0_4px_16px_rgba(255,70,85,0.35)] active:scale-95 disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black bg-[#ff4655] hover:bg-[#ff5e6c] text-white transition-all cursor-pointer shadow-[0_4px_20px_rgba(255,70,85,0.45)] active:scale-95 disabled:opacity-50 tracking-wider uppercase"
                 title="Active Account - Click to Launch VALORANT"
               >
-                <CheckCircle2 size={13} className="text-white" />
+                <CheckCircle2 size={14} className="text-white" />
                 <span>{launching ? "Launching…" : "Launch"}</span>
               </button>
             ) : (
@@ -137,7 +151,7 @@ export function AccountCard({
                   onLaunch();
                 }}
                 disabled={launching}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-[#ff4655] text-gray-200 hover:text-white border border-white/10 hover:border-transparent transition-all shadow-sm cursor-pointer disabled:opacity-50 active:scale-95"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.07] hover:bg-[#ff4655] text-gray-200 hover:text-white border border-white/10 hover:border-transparent transition-all shadow-sm cursor-pointer disabled:opacity-50 active:scale-95 tracking-wide"
               >
                 {launching ? "Starting…" : "Switch"}
               </button>
@@ -173,7 +187,7 @@ export function AccountCard({
         <div className="mt-4 pt-3.5 border-t border-white/[0.06] flex items-center justify-between gap-4">
           {/* Rank Section */}
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 shrink-0 flex items-center justify-center p-0.5 bg-black/40 rounded-xl border border-white/5 shadow-inner">
+            <div className="w-10 h-10 shrink-0 flex items-center justify-center p-1 bg-black/50 rounded-xl border border-white/10 shadow-inner">
               <img
                 src={rankIconUrl}
                 alt={rankTier}
@@ -187,7 +201,7 @@ export function AccountCard({
               <p className="font-black text-xs tracking-wider text-white">
                 {getRankLabel(rankTier, rankDivision)}
               </p>
-              <p className="text-[11px] text-gray-400 font-mono font-medium">
+              <p className="text-[11px] text-gray-400 font-mono font-bold">
                 {rank?.rr ?? 0} <span className="text-gray-500 text-[10px]">RR</span>
               </p>
             </div>
@@ -195,12 +209,12 @@ export function AccountCard({
 
           {/* Level & XP Progress Section */}
           <div className="flex flex-col items-end min-w-[100px]">
-            <span className="text-xs font-bold text-gray-300">
+            <span className="text-xs font-bold text-gray-200">
               Level {overview?.level ?? 1}
             </span>
-            <div className="w-24 h-1.5 rounded-full bg-white/10 overflow-hidden mt-1.5">
+            <div className="w-24 h-2 rounded-full bg-white/10 overflow-hidden mt-1.5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#ff4655] via-[#ff6b78] to-[#ff9aa2] transition-all duration-300 shadow-[0_0_8px_#ff4655]"
+                className="h-full rounded-full bg-gradient-to-r from-[#ff4655] via-[#ff6b78] to-[#ff9aa2] transition-all duration-300 shadow-[0_0_10px_#ff4655]"
                 style={{
                   width: `${Math.round((overview?.xpProgress ?? 0) * 100)}%`,
                 }}
@@ -213,7 +227,7 @@ export function AccountCard({
       {/* Expand/Collapse Toggle Pill */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full py-2 px-4 bg-black/30 hover:bg-black/50 border-t border-white/[0.05] flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-400 hover:text-white transition-all cursor-pointer"
+        className="w-full py-2 px-4 bg-black/40 hover:bg-black/60 border-t border-white/[0.06] flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-400 hover:text-white transition-all cursor-pointer relative z-10"
       >
         <span>{expanded ? "Collapse details" : "Wallet & Currencies"}</span>
         {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
@@ -227,41 +241,41 @@ export function AccountCard({
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden bg-black/40 border-t border-white/[0.05]"
+            className="overflow-hidden bg-black/60 border-t border-white/[0.06] relative z-10"
           >
             <div className="p-3.5 grid grid-cols-3 gap-2.5">
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 flex flex-col items-center justify-center text-center hover:border-yellow-500/30 transition-colors">
+              <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-yellow-500/30 transition-colors">
                 <div className="flex items-center gap-1 text-[#ffd700] mb-0.5">
-                  <Zap size={13} className="fill-[#ffd700]" />
+                  <Zap size={14} className="fill-[#ffd700]" />
                   <span className="text-xs font-black font-mono">
                     {(overview?.vpBalance ?? 0).toLocaleString()}
                   </span>
                 </div>
-                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">
+                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
                   VP
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 flex flex-col items-center justify-center text-center hover:border-teal-500/30 transition-colors">
+              <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-teal-500/30 transition-colors">
                 <div className="flex items-center gap-1 text-[#00f0d6] mb-0.5">
-                  <Star size={13} className="fill-[#00f0d6]" />
+                  <Star size={14} className="fill-[#00f0d6]" />
                   <span className="text-xs font-black font-mono">
                     {(overview?.radianiteBalance ?? 0).toLocaleString()}
                   </span>
                 </div>
-                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">
+                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
                   Radianite
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 flex flex-col items-center justify-center text-center hover:border-red-400/30 transition-colors">
+              <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-red-400/30 transition-colors">
                 <div className="flex items-center gap-1 text-[#ff7885] mb-0.5">
-                  <Coins size={13} className="fill-[#ff7885]" />
+                  <Coins size={14} className="fill-[#ff7885]" />
                   <span className="text-xs font-black font-mono">
                     {(overview?.kingdomCredits ?? 0).toLocaleString()}
                   </span>
                 </div>
-                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">
+                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
                   Kingdom
                 </span>
               </div>

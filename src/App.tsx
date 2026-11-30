@@ -5,6 +5,7 @@ import { Sidebar } from "./components/Sidebar";
 import { AccountsView } from "./views/AccountsView";
 import { SettingsView } from "./views/SettingsView";
 import { AddAccountModal } from "./components/AddAccountModal";
+import { AmbientBackground } from "./components/AmbientBackground";
 import { useAccountStore } from "./hooks/useAccountStore";
 import { invoke } from "@tauri-apps/api/core";
 import type { FetchedAccountData } from "./types/account";
@@ -96,7 +97,8 @@ export function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden select-none bg-[var(--color-bg-deep)] text-[var(--color-text-primary)]">
+    <div className="flex flex-col h-screen w-screen overflow-hidden select-none bg-[var(--color-bg-deep)] text-[var(--color-text-primary)] relative">
+      <AmbientBackground />
       <TitleBar />
 
       <div className="flex flex-1 overflow-hidden relative">
