@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-deep: #0a0a0f;
+  --color-bg-card: #111118;
+  --color-bg-elevated: #18181f;
+  --color-bg-hover: #1e1e28;
+  --color-border: #2a2a38;
+  --color-border-subtle: #1e1e28;
+
+  --color-riot-red: #ff4655;
+  --color-riot-red-dim: #c8313e;
+  --color-riot-gold: #c89b3c;
+  --color-riot-teal: #00c8b4;
+
+  --color-iron: #9e9fa5;
+  --color-bronze: #c8a165;
+  --color-silver: #b4c4d4;
+  --color-gold: #d4a843;
+  --color-platinum: #60c8b4;
+  --color-diamond: #aad4f5;
+  --color-ascendant: #77f29a;
+  --color-immortal: #ff6060;
+  --color-radiant: #fff48e;
+
+  --color-text-primary: #f0f0f5;
+  --color-text-secondary: #9090a8;
+  --color-text-muted: #555570;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --radius-card: 12px;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: var(--color-bg-deep);
+    font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
+
+/* Titlebar drag region */
+[data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
+[data-tauri-drag-region] button,
+[data-tauri-drag-region] input {
+  -webkit-app-region: no-drag;
+}
