@@ -577,38 +577,22 @@ pub async fn fetch_full_account_data(
         }
     }
 
-    // 4. Player Card & Identity
+    // 4. Player Card & Identity (Check modern v3 first, then v2 fallback)
     let mut player_card_url = None;
-    if let Ok(resp) = client
-        .get(format!("{}/personalization/v2/players/{}/playerloadout", pd_base, tokens.puuid))
-        .headers(headers.clone())
-        .send()
-        .await
-    {
-        if let Ok(json) = resp.json::<Value>().await {
-            if let Some(card_id) = json["Identity"]["PlayerCardID"].as_str() {
-                player_card_url = Some(format!(
-                    "https://media.valorant-api.com/playercards/{}/smallart.png",
-                    card_id
-                ));
-            }
-        }
-    }
-
-    // Fallback: If playerloadout endpoint didn't give a card, try player-preferences or default card
-    if player_card_url.is_none() {
-        if let Ok(resp) = client
-            .get(format!("{}/player-preferences/v1/data", pd_base))
-            .headers(headers)
-            .send()
-            .await
-        {
+    for endpoint in [
+        format!("{}/personalization/v3/players/{}/playerloadout", pd_base, tokens.puuid),
+        format!("{}/personalization/v2/players/{}/playerloadout", pd_base, tokens.puuid),
+    ] {
+        if let Ok(resp) = client.get(&endpoint).headers(headers.clone()).send().await {
             if let Ok(json) = resp.json::<Value>().await {
                 if let Some(card_id) = json["Identity"]["PlayerCardID"].as_str() {
-                    player_card_url = Some(format!(
-                        "https://media.valorant-api.com/playercards/{}/smallart.png",
-                        card_id
-                    ));
+                    if !card_id.is_empty() && card_id != "00000000-0000-0000-0000-000000000000" {
+                        player_card_url = Some(format!(
+                            "https://media.valorant-api.com/playercards/{}/smallart.png",
+                            card_id
+                        ));
+                        break;
+                    }
                 }
             }
         }
