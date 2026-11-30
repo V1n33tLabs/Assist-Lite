@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { FolderOpen, Info, Search, Heart, ExternalLink } from "lucide-react";
+import { FolderOpen, Info, Search, Heart } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 
 interface SettingsViewProps {
@@ -47,7 +47,7 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
                 value={pathInput}
                 onChange={e => setPathInput(e.target.value)}
                 placeholder={detected ?? "Auto-detecting path..."}
-                className="flex-1 px-3.5 py-2 rounded-xl text-xs outline-none bg-white/[0.04] border border-white/10 text-white font-mono transition-colors focus:border-purple-500/50"
+                className="flex-1 px-3.5 py-2 rounded-xl text-xs outline-none bg-white/[0.04] border border-white/10 text-white font-mono transition-colors focus:border-[#ff4655]"
               />
               {detected && (
                 <button
@@ -68,9 +68,9 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
 
             <button
               onClick={handleSave}
-              className="mt-2 self-start px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              className="mt-2 self-start px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer hover:brightness-110 active:scale-95"
               style={{
-                background: saved ? "#10b981" : "#a855f7",
+                background: saved ? "#10b981" : "var(--color-riot-red)",
                 color: "#fff",
               }}
             >
@@ -82,8 +82,8 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
         {/* About Valet Section */}
         <SettingsSection title="About Valet" icon={<Info size={16} />}>
           <div className="flex flex-col gap-4">
-            {/* Branding Banner Card */}
-            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-purple-900/30 via-[#13111c] to-black/80 p-4">
+            {/* Branding Banner Card with Valet Red Gradient */}
+            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#ff4655]/20 via-[#181216] to-[#0d0d12] p-4">
               <div className="flex items-center gap-3.5">
                 <img
                   src="/valet-icon.png"
@@ -93,7 +93,7 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-black text-lg text-white tracking-wider">VALET</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff4655]/20 text-[#ff4655] border border-[#ff4655]/30">
                       v0.2.0
                     </span>
                   </div>
@@ -105,28 +105,22 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
             </div>
 
             <div className="divide-y divide-white/5">
-              <InfoRow label="Creator & Lead Developer" value="Vineet Shah (@vineetshah11)" highlight />
+              <InfoRow label="Creator & Lead Developer" value="Vineet Shah" highlight />
               <InfoRow label="Application Version" value="0.2.0 (Stable)" />
               <InfoRow label="Engine" value="Rust + Local RSO Session Protocol" />
               <InfoRow label="Frontend Stack" value="Tauri v2 + React 19 + Tailwind v4" />
               <InfoRow label="Vanguard Compliance" value="100% Safe (Uses official Riot Client)" />
             </div>
 
-            {/* Links & Credits */}
+            {/* Footer Credits */}
             <div className="pt-2 flex items-center justify-between text-xs text-gray-400 border-t border-white/5">
               <div className="flex items-center gap-1.5 text-gray-300 font-medium">
-                <Heart size={13} className="text-red-400 fill-red-400/30" />
-                <span>Crafted by Vineet</span>
+                <Heart size={13} className="text-[#ff4655] fill-[#ff4655]/40" />
+                <span>Crafted by Vineet Shah</span>
               </div>
-              <a
-                href="https://github.com/vineetshah11/Assist-Lite"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 text-purple-400 hover:text-purple-300 font-semibold transition-colors"
-              >
-                <span>GitHub Repository</span>
-                <ExternalLink size={12} />
-              </a>
+              <span className="text-[11px] text-gray-500 font-mono">
+                Open Source Edition
+              </span>
             </div>
           </div>
         </SettingsSection>
@@ -139,7 +133,7 @@ function SettingsSection({ title, icon, children }: { title: string; icon: React
   return (
     <div className="rounded-2xl p-5 bg-[#121217] border border-white/10 shadow-sm">
       <div className="flex items-center gap-2.5 mb-4">
-        <span className="text-purple-400">{icon}</span>
+        <span style={{ color: "var(--color-riot-red)" }}>{icon}</span>
         <span className="font-bold text-sm text-white">{title}</span>
       </div>
       {children}
@@ -151,7 +145,7 @@ function InfoRow({ label, value, highlight }: { label: string; value: string; hi
   return (
     <div className="flex items-center justify-between py-2.5">
       <span className="text-xs text-gray-400 font-medium">{label}</span>
-      <span className={`text-xs font-mono font-medium ${highlight ? "text-purple-300 font-bold" : "text-gray-200"}`}>
+      <span className={`text-xs font-mono font-medium ${highlight ? "text-[#ff4655] font-bold" : "text-gray-200"}`}>
         {value}
       </span>
     </div>

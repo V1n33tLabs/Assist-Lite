@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Users, Sparkles } from "lucide-react";
+import { Search, Users, Sparkles, UserPlus } from "lucide-react";
 import { useState } from "react";
 import type { Account } from "../types/account";
 import { AccountCard } from "../components/AccountCard";
@@ -39,33 +39,44 @@ export function AccountsView({
       <div className="flex items-center justify-between px-6 pt-5 pb-4">
         <div>
           <h1
-            className="font-black text-xl tracking-tight"
-            style={{ color: "var(--color-text-primary)" }}
+            className="font-black text-xl tracking-tight text-white"
           >
             Accounts
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: "var(--color-text-muted)" }}>
+          <p className="text-xs mt-0.5 text-gray-400">
             {accounts.length} account{accounts.length !== 1 ? "s" : ""} saved
           </p>
         </div>
 
-        {/* Search */}
-        <div
-          className="flex items-center gap-2 px-3 py-2 rounded-xl"
-          style={{
-            background: "var(--color-bg-elevated)",
-            border: "1px solid var(--color-border)",
-            width: 240,
-          }}
-        >
-          <Search size={13} style={{ color: "var(--color-text-muted)" }} />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search accounts…"
-            className="bg-transparent outline-none text-xs flex-1"
-            style={{ color: "var(--color-text-primary)" }}
-          />
+        {/* Right Actions: Search + Prominent Add Account Button */}
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex items-center gap-2 px-3 py-2 rounded-xl"
+            style={{
+              background: "var(--color-bg-elevated)",
+              border: "1px solid var(--color-border)",
+              width: 220,
+            }}
+          >
+            <Search size={13} style={{ color: "var(--color-text-muted)" }} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search accounts…"
+              className="bg-transparent outline-none text-xs flex-1 text-white"
+            />
+          </div>
+
+          <button
+            onClick={onAddAccount}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-md hover:brightness-110 active:scale-95"
+            style={{
+              background: "var(--color-riot-red)",
+            }}
+          >
+            <UserPlus size={14} />
+            <span>Add Account</span>
+          </button>
         </div>
       </div>
 
