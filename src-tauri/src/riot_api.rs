@@ -577,11 +577,11 @@ pub async fn fetch_full_account_data(
         }
     }
 
-    // 4. Player Card
+    // 4. Player Card & Identity
     let mut player_card_url = None;
     if let Ok(resp) = client
         .get(format!("{}/personalization/v2/players/{}/playerloadout", pd_base, tokens.puuid))
-        .headers(headers)
+        .headers(headers.clone())
         .send()
         .await
     {
@@ -591,6 +591,25 @@ pub async fn fetch_full_account_data(
                     "https://media.valorant-api.com/playercards/{}/smallart.png",
                     card_id
                 ));
+            }
+        }
+    }
+
+    // Fallback: If playerloadout endpoint didn't give a card, try player-preferences or default card
+    if player_card_url.is_none() {
+        if let Ok(resp) = client
+            .get(format!("{}/player-preferences/v1/data", pd_base))
+            .headers(headers)
+            .send()
+            .await
+        {
+            if let Ok(json) = resp.json::<Value>().await {
+                if let Some(card_id) = json["Identity"]["PlayerCardID"].as_str() {
+                    player_card_url = Some(format!(
+                        "https://media.valorant-api.com/playercards/{}/smallart.png",
+                        card_id
+                    ));
+                }
             }
         }
     }

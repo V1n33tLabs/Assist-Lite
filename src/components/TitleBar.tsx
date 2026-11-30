@@ -12,14 +12,16 @@ export function TitleBar() {
     >
       {/* Left: App identity */}
       <div className="flex items-center gap-2 pointer-events-none select-none">
-        <div
-          className="w-5 h-5 rounded flex items-center justify-center text-xs font-black"
-          style={{ background: "var(--color-riot-red)", color: "#fff" }}
-        >
-          A
-        </div>
-        <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: "var(--color-text-muted)" }}>
-          Assist Lite
+        <img
+          src="/valet-icon.png"
+          alt="Valet"
+          className="w-5 h-5 rounded-md object-contain"
+        />
+        <span className="text-xs font-bold tracking-wider text-white">
+          VALET
+        </span>
+        <span className="text-[10px] text-gray-500 font-medium">
+          v0.2.0
         </span>
       </div>
 
