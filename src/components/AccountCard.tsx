@@ -37,6 +37,9 @@ export function AccountCard({
   const rankDivision = rank?.division ?? 0;
   const rankIconUrl = getRankIconUrl(rankTier, rankDivision);
 
+  // Player card fallback: if not yet captured or endpoint failed, use official Valorant default card or initial
+  const cardUrl = overview?.playerCardUrl || (account.puuid ? "https://media.valorant-api.com/playercards/1711d20d-4b1c-c64a-14be-d4ae58a457c6/smallart.png" : null);
+
   return (
     <motion.div
       layout
@@ -47,8 +50,8 @@ export function AccountCard({
       className="group relative rounded-2xl overflow-hidden transition-all duration-200 border"
       style={{
         background: "#121217",
-        borderColor: isActive ? "rgba(139, 92, 246, 0.45)" : "rgba(255, 255, 255, 0.07)",
-        boxShadow: isActive ? "0 4px 24px -2px rgba(139, 92, 246, 0.15)" : "0 2px 10px rgba(0,0,0,0.25)",
+        borderColor: isActive ? "rgba(255, 70, 85, 0.55)" : "rgba(255, 255, 255, 0.08)",
+        boxShadow: isActive ? "0 4px 24px -2px rgba(255, 70, 85, 0.2)" : "0 2px 10px rgba(0,0,0,0.3)",
       }}
     >
       {/* Top Banner / Card Content Area */}
@@ -58,11 +61,15 @@ export function AccountCard({
           <div className="flex items-center gap-3.5 min-w-0">
             {/* Player Card Avatar */}
             <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-[#1e1e28] border border-white/10 flex items-center justify-center shadow-inner">
-              {overview?.playerCardUrl ? (
+              {cardUrl ? (
                 <img
-                  src={overview.playerCardUrl}
-                  alt=""
+                  src={cardUrl}
+                  alt={gameName}
                   className="w-full h-full object-cover"
+                  onError={(e) => {
+                    // If image fails, hide image so initials show
+                    (e.currentTarget as HTMLElement).style.display = "none";
+                  }}
                 />
               ) : (
                 <span className="font-bold text-sm text-gray-300">
@@ -85,12 +92,12 @@ export function AccountCard({
               </div>
               <p className="text-[11px] text-gray-400 font-medium">
                 {account.displayName !== gameName ? `${account.displayName} • ` : ""}
-                {account.region ?? "Global"}
+                {account.region ?? "AP"}
               </p>
             </div>
           </div>
 
-          {/* Action Button: Active Tag or Switch/Launch Button */}
+          {/* Action Button: Active Tag or Switch/Launch Button (Red/Neutral Valet styling) */}
           <div className="flex items-center gap-2 shrink-0">
             {isActive ? (
               <button
@@ -99,10 +106,10 @@ export function AccountCard({
                   onLaunch();
                 }}
                 disabled={launching}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#a855f7]/20 border border-[#a855f7]/40 text-[#c084fc] hover:bg-[#a855f7]/30 transition-all cursor-pointer"
-                title="Launch Game"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#ff4655]/20 border border-[#ff4655]/50 text-[#ff4655] hover:bg-[#ff4655]/30 transition-all cursor-pointer"
+                title="Active Account - Click to Launch"
               >
-                <CheckCircle2 size={13} className="text-[#a855f7]" />
+                <CheckCircle2 size={13} className="text-[#ff4655]" />
                 <span>{launching ? "Launching…" : "Active"}</span>
               </button>
             ) : (
@@ -113,7 +120,7 @@ export function AccountCard({
                   onLaunch();
                 }}
                 disabled={launching}
-                className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#2e1d44] hover:bg-[#3b2556] text-[#d8b4fe] border border-[#a855f7]/25 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                className="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#221c20] hover:bg-[#ff4655]/20 text-gray-200 hover:text-white border border-white/10 hover:border-[#ff4655]/40 transition-all shadow-sm cursor-pointer disabled:opacity-50"
               >
                 {launching ? "Starting…" : "Switch"}
               </button>
@@ -126,7 +133,7 @@ export function AccountCard({
                 onRefresh();
               }}
               title="Refresh stats"
-              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all opacity-0 group-hover:opacity-100"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
             >
               <RefreshCw size={13} />
             </button>
@@ -136,7 +143,7 @@ export function AccountCard({
                 onRemove();
               }}
               title="Remove account"
-              className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-[#ff4655] hover:bg-[#ff4655]/10 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
             >
               <Trash2 size={13} />
             </button>
@@ -153,7 +160,6 @@ export function AccountCard({
                 alt={rankTier}
                 className="max-w-full max-h-full object-contain drop-shadow"
                 onError={(e) => {
-                  // Fallback if image fails to load
                   (e.currentTarget as HTMLElement).style.display = "none";
                 }}
               />
@@ -168,14 +174,14 @@ export function AccountCard({
             </div>
           </div>
 
-          {/* Level & XP Progress Section */}
+          {/* Level & XP Progress Section (Valet Red Accent) */}
           <div className="flex flex-col items-end min-w-[100px]">
             <span className="text-xs font-semibold text-gray-200">
               Level {overview?.level ?? 1}
             </span>
             <div className="w-24 h-1.5 rounded-full bg-white/10 overflow-hidden mt-1.5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-purple-400 to-indigo-300 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-[#ff4655] to-[#ff7885] transition-all duration-300"
                 style={{
                   width: `${Math.round((overview?.xpProgress ?? 0) * 100)}%`,
                 }}
@@ -194,7 +200,7 @@ export function AccountCard({
         {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
       </button>
 
-      {/* Expandable Section for Wallets & Future Store Details */}
+      {/* Expandable Section for Wallets */}
       <AnimatePresence>
         {expanded && (
           <motion.div
@@ -230,7 +236,7 @@ export function AccountCard({
               </div>
 
               <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 flex flex-col items-center justify-center text-center">
-                <div className="flex items-center gap-1 text-[#a78bfa] mb-0.5">
+                <div className="flex items-center gap-1 text-[#ff7885] mb-0.5">
                   <Coins size={12} />
                   <span className="text-xs font-bold">
                     {(overview?.kingdomCredits ?? 0).toLocaleString()}
