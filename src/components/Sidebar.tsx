@@ -18,11 +18,11 @@ const NAV = [
 export function Sidebar({ view, onViewChange, accountCount, onAddAccount }: SidebarProps) {
   return (
     <div
-      className="flex flex-col w-16 h-full border-r shrink-0"
-      style={{ background: "var(--color-bg-deep)", borderColor: "var(--color-border-subtle)" }}
+      className="flex flex-col w-18 h-full border-r shrink-0 glass-panel"
+      style={{ borderColor: "rgba(255, 255, 255, 0.06)" }}
     >
       {/* Nav items */}
-      <div className="flex flex-col items-center gap-2 pt-4 flex-1">
+      <div className="flex flex-col items-center gap-3 pt-5 flex-1">
         {NAV.map(({ id, icon: Icon, label }) => {
           const active = view === id;
           return (
@@ -30,28 +30,29 @@ export function Sidebar({ view, onViewChange, accountCount, onAddAccount }: Side
               key={id}
               onClick={() => onViewChange(id)}
               title={label}
-              className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-150 group cursor-pointer"
+              className="relative w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-200 group cursor-pointer"
               style={{
-                background: active ? "var(--color-bg-elevated)" : "transparent",
-                color: active ? "var(--color-riot-red)" : "var(--color-text-muted)",
+                background: active ? "rgba(255, 70, 85, 0.15)" : "transparent",
+                color: active ? "#ff4655" : "#72748b",
+                border: active ? "1px solid rgba(255, 70, 85, 0.3)" : "1px solid transparent",
               }}
             >
               {active && (
                 <motion.div
                   layoutId="sidebar-active"
-                  className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full"
-                  style={{ background: "var(--color-riot-red)" }}
+                  className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full shadow-[0_0_8px_#ff4655]"
+                  style={{ background: "#ff4655" }}
                 />
               )}
-              <Icon size={18} />
+              <Icon size={19} className="transition-transform group-hover:scale-110" />
               {/* Tooltip */}
               <div
-                className="absolute left-14 px-2.5 py-1 rounded-md text-xs font-medium pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-lg"
-                style={{ background: "var(--color-bg-elevated)", color: "var(--color-text-primary)", border: "1px solid var(--color-border)" }}
+                className="absolute left-16 px-3 py-1.5 rounded-xl text-xs font-bold pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 shadow-xl border border-white/10"
+                style={{ background: "#161722", color: "#fff" }}
               >
                 {label}
                 {id === "accounts" && accountCount > 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold" style={{ background: "var(--color-riot-red)", color: "#fff" }}>
+                  <span className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#ff4655] text-white">
                     {accountCount}
                   </span>
                 )}
@@ -62,22 +63,13 @@ export function Sidebar({ view, onViewChange, accountCount, onAddAccount }: Side
       </div>
 
       {/* Add account button */}
-      <div className="flex items-center justify-center pb-4">
+      <div className="flex items-center justify-center pb-5">
         <button
           onClick={onAddAccount}
           title="Add Account"
-          className="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer"
-          style={{ color: "var(--color-text-muted)", border: "1px dashed var(--color-border)" }}
-          onMouseEnter={e => {
-            (e.currentTarget as HTMLElement).style.borderColor = "var(--color-riot-red)";
-            (e.currentTarget as HTMLElement).style.color = "var(--color-riot-red)";
-          }}
-          onMouseLeave={e => {
-            (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border)";
-            (e.currentTarget as HTMLElement).style.color = "var(--color-text-muted)";
-          }}
+          className="w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-200 cursor-pointer text-gray-400 hover:text-[#ff4655] hover:border-[#ff4655]/40 hover:bg-[#ff4655]/10 border border-dashed border-white/10"
         >
-          <Plus size={16} />
+          <Plus size={18} />
         </button>
       </div>
     </div>

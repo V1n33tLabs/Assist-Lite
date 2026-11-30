@@ -12,15 +12,18 @@ export function TitleBar() {
     >
       {/* Left: App identity */}
       <div className="flex items-center gap-2 pointer-events-none select-none">
-        <img
-          src="/valet-icon.png"
-          alt="Valet"
-          className="w-5 h-5 rounded-md object-contain"
-        />
-        <span className="text-xs font-bold tracking-wider text-white">
+        <div className="relative">
+          <img
+            src="/valet-icon.png"
+            alt="Valet"
+            className="w-5 h-5 rounded-md object-contain shadow-sm"
+          />
+          <div className="absolute -inset-0.5 bg-[#ff4655]/20 blur-xs rounded-md -z-10" />
+        </div>
+        <span className="text-xs font-black tracking-widest text-white uppercase">
           VALET
         </span>
-        <span className="text-[10px] text-gray-500 font-medium">
+        <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono font-medium text-gray-400 bg-white/[0.06] border border-white/5">
           v0.2.0
         </span>
       </div>

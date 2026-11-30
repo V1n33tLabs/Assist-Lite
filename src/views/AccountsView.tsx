@@ -34,45 +34,46 @@ export function AccountsView({
   );
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-mesh">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 pt-5 pb-4">
+      <div className="flex items-center justify-between px-7 pt-6 pb-4">
         <div>
-          <h1
-            className="font-black text-xl tracking-tight text-white"
-          >
-            Accounts
-          </h1>
-          <p className="text-xs mt-0.5 text-gray-400">
-            {accounts.length} account{accounts.length !== 1 ? "s" : ""} saved
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-black text-2xl tracking-tight text-white">
+              Accounts
+            </h1>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#ff4655]/15 text-[#ff4655] border border-[#ff4655]/20">
+              {accounts.length}
+            </span>
+          </div>
+          <p className="text-xs mt-1 text-gray-400 font-medium">
+            Manage and fast-switch your saved Riot profiles
           </p>
         </div>
 
         {/* Right Actions: Search + Prominent Add Account Button */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <div
-            className="flex items-center gap-2 px-3 py-2 rounded-xl"
+            className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl transition-all focus-within:border-[#ff4655]/60 focus-within:shadow-[0_0_15px_rgba(255,70,85,0.15)]"
             style={{
-              background: "var(--color-bg-elevated)",
-              border: "1px solid var(--color-border)",
-              width: 220,
+              background: "rgba(22, 23, 34, 0.7)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              backdropFilter: "blur(8px)",
+              width: 230,
             }}
           >
-            <Search size={13} style={{ color: "var(--color-text-muted)" }} />
+            <Search size={14} className="text-gray-400" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search accounts…"
-              className="bg-transparent outline-none text-xs flex-1 text-white"
+              placeholder="Search accounts or Riot ID…"
+              className="bg-transparent outline-none text-xs flex-1 text-white placeholder:text-gray-500 font-medium"
             />
           </div>
 
           <button
             onClick={onAddAccount}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-md hover:brightness-110 active:scale-95"
-            style={{
-              background: "var(--color-riot-red)",
-            }}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-[0_4px_16px_rgba(255,70,85,0.35)] hover:bg-[#ff5e6c] active:scale-95 bg-[#ff4655]"
           >
             <UserPlus size={14} />
             <span>Add Account</span>
@@ -81,7 +82,7 @@ export function AccountsView({
       </div>
 
       {/* Account List */}
-      <div className="flex-1 overflow-y-auto px-6 pb-6">
+      <div className="flex-1 overflow-y-auto px-7 pb-8">
         {filtered.length === 0 ? (
           <EmptyState onAdd={onAddAccount} hasAccounts={accounts.length > 0} />
         ) : (
