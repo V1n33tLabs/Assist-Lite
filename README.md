@@ -6,7 +6,7 @@
   <p>A fast, modern, and lightweight Riot Games account switcher and manager for Windows.</p>
   
   <p>
-    <a href="https://github.com/vineetshah11/Assist-Lite/releases"><img src="https://img.shields.io/github/v/release/vineetshah11/Assist-Lite?style=for-the-badge&color=8b5cf6" alt="Release"></a>
+    <a href="https://github.com/V1n33tLabs/Assist-Lite/releases"><img src="https://img.shields.io/github/v/release/V1n33tLabs/Assist-Lite?style=for-the-badge&color=8b5cf6" alt="Release"></a>
     <img src="https://img.shields.io/badge/Platform-Windows-blue?style=for-the-badge" alt="Platform">
     <img src="https://img.shields.io/badge/Vanguard-100%25%20Safe-10b981?style=for-the-badge" alt="Vanguard Safe">
     <img src="https://img.shields.io/badge/Built%20with-Tauri%20v2%20%2B%20Rust-orange?style=for-the-badge" alt="Tauri">
@@ -31,7 +31,7 @@
 
 ## 📥 Installation
 
-Download the latest release from the [**Releases**](https://github.com/vineetshah11/Assist-Lite/releases) page:
+Download the latest release from the [**Releases**](https://github.com/V1n33tLabs/Assist-Lite/releases) page:
 
 | File | Type | Description |
 |---|---|---|
@@ -66,7 +66,7 @@ Download the latest release from the [**Releases**](https://github.com/vineetsha
 
 ## 👤 Credits
 
-Created and maintained with ❤️ by **Vineet Shah** ([@vineetshah11](https://github.com/vineetshah11)).
+Created and maintained with ❤️ by **Vineet Shah** ([@V1n33tLabs](https://github.com/V1n33tLabs)).
 
 ---
 

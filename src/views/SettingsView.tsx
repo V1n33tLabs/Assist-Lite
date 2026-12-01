@@ -109,11 +109,11 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
               <div className="flex items-center justify-between py-2.5">
                 <span className="text-xs text-gray-400 font-medium">Creator & Lead Developer</span>
                 <button
-                  onClick={() => openUrl("https://github.com/vineetshah11")}
+                  onClick={() => openUrl("https://github.com/V1n33tLabs")}
                   className="flex items-center gap-1.5 text-xs font-mono font-bold text-[#ff4655] hover:text-[#ff7885] transition-colors cursor-pointer group"
                   title="Open Vineet's GitHub profile in browser"
                 >
-                  <span className="underline decoration-dotted underline-offset-4">Vineet Shah (@vineetshah11)</span>
+                  <span className="underline decoration-dotted underline-offset-4">Vineet Shah (@V1n33tLabs)</span>
                   <ExternalLink size={12} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
               </div>
@@ -126,14 +126,14 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
             {/* Footer Credits */}
             <div className="pt-2 flex items-center justify-between text-xs text-gray-400 border-t border-white/5">
               <button
-                onClick={() => openUrl("https://github.com/vineetshah11")}
+                onClick={() => openUrl("https://github.com/V1n33tLabs")}
                 className="flex items-center gap-1.5 text-gray-300 hover:text-white transition-colors cursor-pointer"
               >
                 <Heart size={13} className="text-[#ff4655] fill-[#ff4655]/40" />
                 <span>Crafted by Vineet Shah</span>
               </button>
               <button
-                onClick={() => openUrl("https://github.com/vineetshah11/Assist-Lite")}
+                onClick={() => openUrl("https://github.com/V1n33tLabs/Assist-Lite")}
                 className="text-[11px] text-gray-400 hover:text-[#ff4655] font-mono flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>GitHub Repository</span>
