@@ -7,7 +7,10 @@ import { SettingsView } from "./views/SettingsView";
 import { AddAccountModal } from "./components/AddAccountModal";
 import { AmbientBackground } from "./components/AmbientBackground";
 import { useAccountStore } from "./hooks/useAccountStore";
+import { useUpdateChecker } from "./hooks/useUpdateChecker";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { Download, X as CloseIcon } from "lucide-react";
 import type { FetchedAccountData } from "./types/account";
 
 export function App() {
@@ -28,6 +31,8 @@ export function App() {
     moveAccount,
     reorderAccounts,
   } = useAccountStore();
+
+  const update = useUpdateChecker();
 
   const showToast = (msg: string, error = false) => {
     setToast({ msg, error });
@@ -105,6 +110,45 @@ export function App() {
       <AmbientBackground />
       <TitleBar />
 
+      {/* Auto-Update Banner */}
+      <AnimatePresence>
+        {update.updateAvailable && !update.dismissed && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="relative z-30 bg-gradient-to-r from-[#ff4655]/20 via-[#ff4655]/15 to-[#12131b] border-b border-[#ff4655]/30 px-4 py-2 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 text-xs text-white font-medium">
+              <span className="px-1.5 py-0.5 rounded bg-[#ff4655] text-[10px] font-black uppercase tracking-wider">
+                Update
+              </span>
+              <span>
+                Valet <strong className="font-mono">v{update.latestVersion}</strong> is available!
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {update.downloadUrl && (
+                <button
+                  onClick={() => openUrl(update.downloadUrl!)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold bg-[#ff4655] hover:bg-[#ff5e6c] text-white transition-all cursor-pointer shadow-sm"
+                >
+                  <Download size={12} />
+                  <span>Download &amp; Install</span>
+                </button>
+              )}
+              <button
+                onClick={update.dismiss}
+                className="p-1 rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                title="Dismiss"
+              >
+                <CloseIcon size={13} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="flex flex-1 overflow-hidden relative">
         <Sidebar
           view={view}
@@ -134,6 +178,7 @@ export function App() {
             <SettingsView
               riotClientPath={riotClientPath}
               onSaveRiotClientPath={setRiotClientPath}
+              updateInfo={update}
             />
           )}
         </main>

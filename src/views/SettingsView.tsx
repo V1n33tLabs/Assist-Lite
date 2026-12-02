@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
-import { FolderOpen, Info, Search, Heart, ExternalLink } from "lucide-react";
+import { FolderOpen, Info, Search, Heart, ExternalLink, RefreshCw, Download, CheckCircle2 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import type { UpdateInfo } from "../hooks/useUpdateChecker";
 
 interface SettingsViewProps {
   riotClientPath: string;
   onSaveRiotClientPath: (path: string) => void;
+  updateInfo: UpdateInfo & { checkForUpdates: (manual?: boolean) => void };
 }
 
-export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsViewProps) {
+export function SettingsView({ riotClientPath, onSaveRiotClientPath, updateInfo }: SettingsViewProps) {
   const [pathInput, setPathInput] = useState(riotClientPath);
   const [detected, setDetected] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -121,6 +123,48 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath }: SettingsV
               <InfoRow label="Engine" value="Rust + Local RSO Session Protocol" />
               <InfoRow label="Frontend Stack" value="Tauri v2 + React 19 + Tailwind v4" />
               <InfoRow label="Vanguard Compliance" value="100% Safe (Uses official Riot Client)" />
+            </div>
+
+            {/* Update Checker */}
+            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3">
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-white">Software Updates</span>
+                <span className="text-[11px] text-gray-400">
+                  {updateInfo.checking
+                    ? "Checking GitHub Releases…"
+                    : updateInfo.error
+                      ? updateInfo.error
+                      : updateInfo.updateAvailable
+                        ? `New version v${updateInfo.latestVersion} is available!`
+                        : updateInfo.latestVersion
+                          ? `You are on the latest version (v${updateInfo.currentVersion})`
+                          : `Current version: v${updateInfo.currentVersion}`}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {updateInfo.updateAvailable && updateInfo.downloadUrl ? (
+                  <button
+                    onClick={() => openUrl(updateInfo.downloadUrl!)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff4655] hover:bg-[#ff5e6c] text-white transition-all cursor-pointer"
+                  >
+                    <Download size={12} />
+                    <span>Download v{updateInfo.latestVersion}</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => updateInfo.checkForUpdates(true)}
+                    disabled={updateInfo.checking}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/10 border border-white/10 text-gray-200 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {updateInfo.checking ? (
+                      <RefreshCw size={12} className="animate-spin" />
+                    ) : (
+                      <CheckCircle2 size={12} className="text-[#00f0d6]" />
+                    )}
+                    <span>{updateInfo.checking ? "Checking…" : "Check for Updates"}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Footer Credits */}
