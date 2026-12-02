@@ -25,6 +25,8 @@ export function App() {
     removeAccount,
     updateAccount,
     setActive,
+    moveAccount,
+    reorderAccounts,
   } = useAccountStore();
 
   const showToast = (msg: string, error = false) => {
@@ -120,6 +122,8 @@ export function App() {
               onLaunch={handleLaunch}
               launchingId={launchingId}
               onAddAccount={() => setIsAddModalOpen(true)}
+              onMove={moveAccount}
+              onReorder={reorderAccounts}
             />
           )}
 

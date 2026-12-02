@@ -13,6 +13,8 @@ interface AccountsViewProps {
   onLaunch: (id: string) => void;
   launchingId: string | null;
   onAddAccount: () => void;
+  onMove: (id: string, direction: "prev" | "next") => void;
+  onReorder: (fromId: string, toId: string) => void;
 }
 
 export function AccountsView({
@@ -24,8 +26,12 @@ export function AccountsView({
   onLaunch,
   launchingId,
   onAddAccount,
+  onMove,
+  onReorder,
 }: AccountsViewProps) {
   const [search, setSearch] = useState("");
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   const filtered = accounts.filter(
     (a) =>
@@ -88,7 +94,7 @@ export function AccountsView({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-w-5xl">
             <AnimatePresence mode="popLayout">
-              {filtered.map((account) => (
+              {filtered.map((account, idx) => (
                 <AccountCard
                   key={account.id}
                   account={account}
@@ -98,6 +104,32 @@ export function AccountsView({
                   onRemove={() => onRemove(account.id)}
                   onRefresh={() => onRefresh(account.id)}
                   launching={launchingId === account.id}
+                  canMovePrev={!search && idx > 0}
+                  canMoveNext={!search && idx < filtered.length - 1}
+                  onMovePrev={() => onMove(account.id, "prev")}
+                  onMoveNext={() => onMove(account.id, "next")}
+                  isDragTarget={dragOverId === account.id && draggedId !== account.id}
+                  onDragStart={() => setDraggedId(account.id)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (draggedId && draggedId !== account.id) {
+                      setDragOverId(account.id);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverId === account.id) setDragOverId(null);
+                  }}
+                  onDrop={() => {
+                    if (draggedId && draggedId !== account.id) {
+                      onReorder(draggedId, account.id);
+                    }
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
                 />
               ))}
             </AnimatePresence>

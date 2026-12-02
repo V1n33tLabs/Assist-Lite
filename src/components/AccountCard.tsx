@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, Zap, Star, Coins } from "lucide-react";
+import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Zap, Star, Coins } from "lucide-react";
 import type { Account } from "../types/account";
 import { getRankLabel, getRankIconUrl, getInitials, getUniqueAccountCard } from "../utils/rankHelpers";
 
@@ -12,6 +12,16 @@ interface AccountCardProps {
   onRemove: () => void;
   onRefresh: () => void;
   launching: boolean;
+  canMovePrev?: boolean;
+  canMoveNext?: boolean;
+  onMovePrev?: () => void;
+  onMoveNext?: () => void;
+  isDragTarget?: boolean;
+  onDragStart?: () => void;
+  onDragOver?: (e: React.DragEvent) => void;
+  onDragLeave?: () => void;
+  onDrop?: () => void;
+  onDragEnd?: () => void;
 }
 
 export function AccountCard({
@@ -22,6 +32,16 @@ export function AccountCard({
   onRemove,
   onRefresh,
   launching,
+  canMovePrev,
+  canMoveNext,
+  onMovePrev,
+  onMoveNext,
+  isDragTarget,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
 }: AccountCardProps) {
   const [expanded, setExpanded] = useState(false);
   const overview = account.overview;
@@ -49,14 +69,26 @@ export function AccountCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ type: "spring", stiffness: 450, damping: 32 }}
-      className="group relative rounded-2xl overflow-hidden transition-all duration-300 border"
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+      className="group relative rounded-2xl overflow-hidden transition-all duration-300 border cursor-grab active:cursor-grabbing"
       style={{
         background: isActive 
           ? "linear-gradient(145deg, #181622 0%, #101017 100%)" 
           : "linear-gradient(145deg, #13131c 0%, #0d0d14 100%)",
-        borderColor: isActive ? "rgba(255, 70, 85, 0.75)" : "rgba(255, 255, 255, 0.08)",
-        boxShadow: isActive 
-          ? "0 14px 34px -5px rgba(255, 70, 85, 0.3), 0 0 0 1px rgba(255, 70, 85, 0.25) inset" 
+        borderColor: isDragTarget
+          ? "#00f0d6"
+          : isActive
+          ? "rgba(255, 70, 85, 0.75)"
+          : "rgba(255, 255, 255, 0.08)",
+        boxShadow: isDragTarget
+          ? "0 0 24px rgba(0, 240, 214, 0.25)"
+          : isActive
+          ? "0 14px 34px -5px rgba(255, 70, 85, 0.3), 0 0 0 1px rgba(255, 70, 85, 0.25) inset"
           : "0 4px 20px -2px rgba(0, 0, 0, 0.5)",
       }}
     >
@@ -157,8 +189,32 @@ export function AccountCard({
               </button>
             )}
 
-            {/* Quick Actions (Refresh / Delete) */}
+            {/* Quick Actions (Move / Refresh / Delete) */}
             <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              {canMovePrev && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMovePrev?.();
+                  }}
+                  title="Move earlier"
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+              )}
+              {canMoveNext && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMoveNext?.();
+                  }}
+                  title="Move later"
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                >
+                  <ChevronRight size={13} />
+                </button>
+              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();

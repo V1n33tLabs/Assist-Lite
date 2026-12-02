@@ -24,7 +24,7 @@ export function TitleBar() {
           VALET
         </span>
         <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono font-medium text-gray-400 bg-white/[0.06] border border-white/5">
-          v0.2.1
+          v0.2.2
         </span>
       </div>
 

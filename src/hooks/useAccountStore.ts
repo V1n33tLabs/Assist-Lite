@@ -112,6 +112,32 @@ export function useAccountStore() {
     setActiveId(id);
   }, []);
 
+  const moveAccount = useCallback((id: string, direction: "prev" | "next") => {
+    setAccounts(prev => {
+      const idx = prev.findIndex(a => a.id === id);
+      if (idx === -1) return prev;
+      const targetIdx = direction === "prev" ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [item] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, item);
+      return next;
+    });
+  }, []);
+
+  const reorderAccounts = useCallback((fromId: string, toId: string) => {
+    if (fromId === toId) return;
+    setAccounts(prev => {
+      const fromIdx = prev.findIndex(a => a.id === fromId);
+      const toIdx = prev.findIndex(a => a.id === toId);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      const next = [...prev];
+      const [item] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, item);
+      return next;
+    });
+  }, []);
+
   const activeAccount = accounts.find(a => a.id === activeId) ?? null;
 
   return {
@@ -124,5 +150,7 @@ export function useAccountStore() {
     removeAccount,
     updateAccount,
     setActive,
+    moveAccount,
+    reorderAccounts,
   };
 }
