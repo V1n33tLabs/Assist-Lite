@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Zap, Star, Coins } from "lucide-react";
+import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Zap, Star, Coins, AlertTriangle, LogIn } from "lucide-react";
 import type { Account } from "../types/account";
 import { getRankLabel, getRankIconUrl, getInitials, getUniqueAccountCard } from "../utils/rankHelpers";
 
@@ -16,6 +16,7 @@ interface AccountCardProps {
   canMoveNext?: boolean;
   onMovePrev?: () => void;
   onMoveNext?: () => void;
+  onRelogin?: () => void;
   isDragTarget?: boolean;
   onDragStart?: () => void;
   onDragOver?: (e: React.DragEvent) => void;
@@ -36,6 +37,7 @@ export function AccountCard({
   canMoveNext,
   onMovePrev,
   onMoveNext,
+  onRelogin,
   isDragTarget,
   onDragStart,
   onDragOver,
@@ -156,6 +158,12 @@ export function AccountCard({
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/[0.08] text-gray-300 border border-white/5">
                   {account.region ?? "AP"}
                 </span>
+                {account.sessionExpired && (
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                    <AlertTriangle size={10} />
+                    Expired
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -238,6 +246,26 @@ export function AccountCard({
             </div>
           </div>
         </div>
+
+        {/* Persistent Session Expired Banner */}
+        {account.sessionExpired && (
+          <div className="mt-3.5 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-amber-200 font-medium">
+              <AlertTriangle size={14} className="text-amber-400 shrink-0" />
+              <span>Session expired. Sign in again to refresh.</span>
+            </div>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onRelogin?.();
+              }}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-black transition-all cursor-pointer shrink-0"
+            >
+              <LogIn size={11} />
+              <span>Sign In</span>
+            </button>
+          </div>
+        )}
 
         {/* Row 2: Rank Icon + Division + RR / Level & XP Bar */}
         <div className="mt-4 pt-3.5 border-t border-white/[0.06] flex items-center justify-between gap-4">

@@ -74,6 +74,7 @@ export function App() {
         puuid: data.puuid,
         region: data.region,
         shard: data.shard,
+        sessionExpired: false,
         overview: {
           level: data.level,
           xpProgress: data.xpProgress,
@@ -85,8 +86,9 @@ export function App() {
         },
       });
       showToast(`Updated stats for ${data.riotId}`);
-    } catch (err) {
-      showToast(typeof err === "string" ? err : String(err), true);
+    } catch {
+      updateAccount(id, { sessionExpired: true });
+      showToast(`Session expired for ${acc.riotId ?? acc.displayName}. Click Sign In on the card to reconnect.`, true);
     }
   };
 
@@ -124,6 +126,7 @@ export function App() {
               onAddAccount={() => setIsAddModalOpen(true)}
               onMove={moveAccount}
               onReorder={reorderAccounts}
+              onRelogin={() => setIsAddModalOpen(true)}
             />
           )}
 

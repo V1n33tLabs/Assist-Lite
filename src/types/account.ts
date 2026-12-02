@@ -38,6 +38,7 @@ export interface Account {
   lastUpdated?: string;   // ISO timestamp
   color?: string;         // user-chosen accent color for the card
   addedAt: string;        // ISO timestamp
+  sessionExpired?: boolean;
 }
 
 export interface FetchedAccountData {

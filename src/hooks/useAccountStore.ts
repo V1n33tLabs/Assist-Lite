@@ -72,6 +72,7 @@ export function useAccountStore() {
                 shard: data.shard,
                 color: color ?? a.color,
                 overview,
+                sessionExpired: false,
                 lastUpdated: new Date().toISOString(),
               }
             : a

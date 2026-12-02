@@ -15,6 +15,7 @@ interface AccountsViewProps {
   onAddAccount: () => void;
   onMove: (id: string, direction: "prev" | "next") => void;
   onReorder: (fromId: string, toId: string) => void;
+  onRelogin: () => void;
 }
 
 export function AccountsView({
@@ -28,6 +29,7 @@ export function AccountsView({
   onAddAccount,
   onMove,
   onReorder,
+  onRelogin,
 }: AccountsViewProps) {
   const [search, setSearch] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -108,6 +110,7 @@ export function AccountsView({
                   canMoveNext={!search && idx < filtered.length - 1}
                   onMovePrev={() => onMove(account.id, "prev")}
                   onMoveNext={() => onMove(account.id, "next")}
+                  onRelogin={onRelogin}
                   isDragTarget={dragOverId === account.id && draggedId !== account.id}
                   onDragStart={() => setDraggedId(account.id)}
                   onDragOver={(e) => {
