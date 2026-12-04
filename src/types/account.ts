@@ -89,3 +89,19 @@ export interface FetchedStoreData {
   nightMarket?: NightMarketData;
   accessories?: AccessoryStoreData;
 }
+
+export interface MatchHistoryEntry {
+  matchId: string;
+  mapId: string;
+  queue: string;
+  isRanked: boolean;
+  agentId?: string;
+  kills: number;
+  deaths: number;
+  assists: number;
+  teamScore: number;
+  enemyScore: number;
+  won: boolean;
+  rrChange: number;
+  startTimeMs: number;
+}

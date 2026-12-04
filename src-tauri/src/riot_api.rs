@@ -852,3 +852,197 @@ pub async fn fetch_account_store(
         accessories,
     })
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct MatchHistoryEntry {
+    #[serde(rename = "matchId")]
+    pub match_id: String,
+    #[serde(rename = "mapId")]
+    pub map_id: String,
+    pub queue: String,
+    #[serde(rename = "isRanked")]
+    pub is_ranked: bool,
+    #[serde(rename = "agentId")]
+    pub agent_id: Option<String>,
+    pub kills: u32,
+    pub deaths: u32,
+    pub assists: u32,
+    #[serde(rename = "teamScore")]
+    pub team_score: u32,
+    #[serde(rename = "enemyScore")]
+    pub enemy_score: u32,
+    pub won: bool,
+    #[serde(rename = "rrChange")]
+    pub rr_change: i32,
+    #[serde(rename = "startTimeMs")]
+    pub start_time_ms: u64,
+}
+
+pub async fn fetch_match_history(
+    profile_id: Option<&str>,
+    fallback_region: Option<&str>,
+) -> Result<Vec<MatchHistoryEntry>, String> {
+    let tokens = match profile_id {
+        Some(pid) => get_tokens_from_profile(pid).await?,
+        None => get_tokens_from_lockfile().await?,
+    };
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let client_version = fetch_client_version(&client).await;
+    let (_region, shard) = fetch_region_and_shard(
+        &client,
+        &tokens.access_token,
+        tokens.id_token.as_deref(),
+        &tokens.entitlements_token,
+        &tokens.puuid,
+        &client_version,
+        fallback_region,
+    )
+    .await;
+
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        AUTHORIZATION,
+        HeaderValue::from_str(&format!("Bearer {}", tokens.access_token)).map_err(|e| e.to_string())?,
+    );
+    headers.insert(
+        "X-Riot-Entitlements-JWT",
+        HeaderValue::from_str(&tokens.entitlements_token).map_err(|e| e.to_string())?,
+    );
+    headers.insert("X-Riot-ClientPlatform", HeaderValue::from_static(CLIENT_PLATFORM));
+    headers.insert(
+        "X-Riot-ClientVersion",
+        HeaderValue::from_str(&client_version).map_err(|e| e.to_string())?,
+    );
+
+    let pd_base = format!("https://pd.{}.a.pvp.net", shard);
+
+    // 1. Fetch competitive updates to map MatchID -> RankedRatingEarned
+    let mut rr_map = std::collections::HashMap::<String, i32>::new();
+    let cu_url = format!(
+        "{}/mmr/v1/players/{}/competitiveupdates?startIndex=0&endIndex=10&queue=competitive",
+        pd_base, tokens.puuid
+    );
+    if let Ok(cu_resp) = client.get(&cu_url).headers(headers.clone()).send().await {
+        if let Ok(cu_json) = cu_resp.json::<Value>().await {
+            if let Some(arr) = cu_json["Matches"].as_array() {
+                for m in arr {
+                    if let Some(id) = m["MatchID"].as_str() {
+                        let rr = m["RankedRatingEarned"].as_i64().unwrap_or(0) as i32;
+                        rr_map.insert(id.to_string(), rr);
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Fetch all-mode match history
+    let hist_url = format!(
+        "{}/match-history/v1/history/{}?startIndex=0&endIndex=5",
+        pd_base, tokens.puuid
+    );
+    let hist_resp = client
+        .get(&hist_url)
+        .headers(headers.clone())
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch match history: {}", e))?;
+
+    let hist_json: Value = hist_resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid match history JSON: {}", e))?;
+
+    let matches_arr = hist_json["History"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+
+    let mut entries = Vec::new();
+    for m in matches_arr.into_iter().take(5) {
+        let match_id = match m["MatchID"].as_str() {
+            Some(id) if !id.is_empty() => id.to_string(),
+            _ => continue,
+        };
+        let raw_queue = m["QueueID"].as_str().unwrap_or("unrated").to_lowercase();
+        let is_ranked = raw_queue == "competitive";
+        let queue = match raw_queue.as_str() {
+            "competitive" => "Competitive".to_string(),
+            "unrated" => "Unrated".to_string(),
+            "swiftplay" => "Swiftplay".to_string(),
+            "spikerush" => "Spike Rush".to_string(),
+            "deathmatch" => "Deathmatch".to_string(),
+            "hurm" => "Team Deathmatch".to_string(),
+            "premier" => "Premier".to_string(),
+            other => other.to_string(),
+        };
+        let rr_change = rr_map.get(&match_id).copied().unwrap_or(0);
+        let start_time_ms = m["GameStartTime"].as_u64().unwrap_or(0);
+
+        let mut map_id = String::new();
+        let mut agent_id = None;
+        let mut kills = 0u32;
+        let mut deaths = 0u32;
+        let mut assists = 0u32;
+        let mut team_score = 0u32;
+        let mut enemy_score = 0u32;
+        let mut won = rr_change > 0;
+
+        if let Ok(md_resp) = client
+            .get(format!("{}/match-details/v1/matches/{}", pd_base, match_id))
+            .headers(headers.clone())
+            .send()
+            .await
+        {
+            if let Ok(md_json) = md_resp.json::<Value>().await {
+                map_id = md_json["matchInfo"]["mapId"].as_str().unwrap_or("").to_string();
+                let mut my_team = String::new();
+                if let Some(players) = md_json["players"].as_array() {
+                    for p in players {
+                        if p["subject"].as_str() == Some(tokens.puuid.as_str()) {
+                            agent_id = p["characterId"].as_str().map(|s| s.to_string());
+                            my_team = p["teamId"].as_str().unwrap_or("").to_string();
+                            kills = p["stats"]["kills"].as_u64().unwrap_or(0) as u32;
+                            deaths = p["stats"]["deaths"].as_u64().unwrap_or(0) as u32;
+                            assists = p["stats"]["assists"].as_u64().unwrap_or(0) as u32;
+                            break;
+                        }
+                    }
+                }
+                if let Some(teams) = md_json["teams"].as_array() {
+                    for t in teams {
+                        let tid = t["teamId"].as_str().unwrap_or("");
+                        let rounds = t["roundsWon"].as_u64().unwrap_or(0) as u32;
+                        if tid == my_team {
+                            team_score = rounds;
+                            won = t["won"].as_bool().unwrap_or(won);
+                        } else {
+                            enemy_score = rounds;
+                        }
+                    }
+                }
+            }
+        }
+
+        entries.push(MatchHistoryEntry {
+            match_id,
+            map_id,
+            queue,
+            is_ranked,
+            agent_id,
+            kills,
+            deaths,
+            assists,
+            team_score,
+            enemy_score,
+            won,
+            rr_change,
+            start_time_ms,
+        });
+    }
+
+    Ok(entries)
+}

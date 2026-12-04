@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Zap, Star, Coins, AlertTriangle, LogIn, ShoppingBag, Sparkles, Clock, Loader2, X, Pencil, Check } from "lucide-react";
+import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Zap, Star, Coins, AlertTriangle, LogIn, ShoppingBag, Sparkles, Clock, Loader2, X, Pencil, Check, Swords, Award } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Account, FetchedStoreData } from "../types/account";
+import type { Account, FetchedStoreData, MatchHistoryEntry } from "../types/account";
 import { getRankLabel, getRankIconUrl, getInitials, getUniqueAccountCard } from "../utils/rankHelpers";
 import { resolveSkinLevel, resolveAccessory, formatCountdown, type ResolvedStoreItem } from "../utils/storeHelpers";
+import { resolveAgent, resolveMapName, type ResolvedAgent } from "../utils/matchHelpers";
 
 interface AccountCardProps {
   account: Account;
@@ -52,12 +53,17 @@ export function AccountCard({
   onDragEnd,
 }: AccountCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<"wallet" | "store" | "accessories" | "nightmarket">("wallet");
+  const [activeTab, setActiveTab] = useState<"wallet" | "store" | "accessories" | "nightmarket" | "matches">("wallet");
   const [storeData, setStoreData] = useState<FetchedStoreData | null>(null);
   const [resolvedSkins, setResolvedSkins] = useState<Record<string, ResolvedStoreItem>>({});
   const [resolvedAccessories, setResolvedAccessories] = useState<Record<string, ResolvedStoreItem>>({});
   const [storeLoading, setStoreLoading] = useState(false);
   const [storeError, setStoreError] = useState<string | null>(null);
+  const [matchesData, setMatchesData] = useState<MatchHistoryEntry[] | null>(null);
+  const [resolvedAgents, setResolvedAgents] = useState<Record<string, ResolvedAgent>>({});
+  const [resolvedMaps, setResolvedMaps] = useState<Record<string, string>>({});
+  const [matchesLoading, setMatchesLoading] = useState(false);
+  const [matchesError, setMatchesError] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<{
     name: string;
     imageUrl: string | null;
@@ -118,9 +124,42 @@ export function AccountCard({
     }
   };
 
-  const handleTabClick = (tab: "wallet" | "store" | "accessories" | "nightmarket") => {
+  const loadMatchesIfNeeded = async () => {
+    if (matchesData || matchesLoading) return;
+    if (!account.profileId) {
+      setMatchesError("No saved session. Sign in again to view matches.");
+      return;
+    }
+    setMatchesLoading(true);
+    setMatchesError(null);
+    try {
+      const data = await invoke<MatchHistoryEntry[]>("fetch_match_history", {
+        profileId: account.profileId,
+        fallbackRegion: account.region ?? null,
+      });
+      setMatchesData(data);
+
+      const agentIds = Array.from(new Set(data.map((m) => m.agentId).filter(Boolean) as string[]));
+      const mapIds = Array.from(new Set(data.map((m) => m.mapId).filter(Boolean)));
+
+      const [agentEntries, mapEntries] = await Promise.all([
+        Promise.all(agentIds.map(async (id) => [id, await resolveAgent(id)] as const)),
+        Promise.all(mapIds.map(async (id) => [id, await resolveMapName(id)] as const)),
+      ]);
+      setResolvedAgents(Object.fromEntries(agentEntries));
+      setResolvedMaps(Object.fromEntries(mapEntries));
+    } catch (err) {
+      setMatchesError(typeof err === "string" ? err : "Failed to load matches.");
+    } finally {
+      setMatchesLoading(false);
+    }
+  };
+
+  const handleTabClick = (tab: "wallet" | "store" | "accessories" | "nightmarket" | "matches") => {
     setActiveTab(tab);
-    if (tab !== "wallet") {
+    if (tab === "matches") {
+      loadMatchesIfNeeded();
+    } else if (tab !== "wallet") {
       loadStoreIfNeeded();
     }
   };
@@ -423,6 +462,12 @@ export function AccountCard({
               <p className="text-[11px] text-gray-400 font-mono font-bold">
                 {rank?.rr ?? 0} <span className="text-gray-500 text-[10px]">RR</span>
               </p>
+              {rank?.peakTier && (
+                <p className="text-[10px] text-amber-300/90 font-semibold flex items-center gap-1 mt-0.5">
+                  <Award size={10} />
+                  Peak: {getRankLabel(rank.peakTier, rank.peakDivision ?? 1)}
+                </p>
+              )}
             </div>
           </div>
 
@@ -495,6 +540,17 @@ export function AccountCard({
               >
                 Accessories
               </button>
+              <button
+                onClick={() => handleTabClick("matches")}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                  activeTab === "matches"
+                    ? "bg-[#00f0d6]/15 text-[#00f0d6] border border-[#00f0d6]/30"
+                    : "text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                <Swords size={11} />
+                <span>Matches</span>
+              </button>
               {storeData?.nightMarket && (
                 <button
                   onClick={() => handleTabClick("nightmarket")}
@@ -550,7 +606,7 @@ export function AccountCard({
               </div>
             )}
 
-            {activeTab !== "wallet" && (
+            {activeTab !== "wallet" && activeTab !== "matches" && (
               <div className="p-3.5">
                 {storeLoading && (
                   <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-400">
@@ -729,6 +785,92 @@ export function AccountCard({
                       })}
                     </div>
                   </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "matches" && (
+              <div className="p-3.5">
+                {matchesLoading && (
+                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-400">
+                    <Loader2 size={14} className="animate-spin text-[#00f0d6]" />
+                    <span>Loading recent competitive matches…</span>
+                  </div>
+                )}
+
+                {!matchesLoading && matchesError && (
+                  <div className="py-4 text-center text-xs text-amber-300">
+                    {matchesError}
+                  </div>
+                )}
+
+                {!matchesLoading && !matchesError && matchesData && (
+                  matchesData.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-gray-400">
+                      No recent competitive matches found.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {matchesData.map((m) => {
+                        const agent = m.agentId ? resolvedAgents[m.agentId] : undefined;
+                        const mapName = resolvedMaps[m.mapId] ?? "Competitive";
+                        const rrSign = m.rrChange >= 0 ? "+" : "";
+                        return (
+                          <div
+                            key={m.matchId}
+                            className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-3 ${
+                              m.won
+                                ? "bg-emerald-500/[0.06] border-emerald-500/20"
+                                : "bg-red-500/[0.06] border-red-500/20"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-8 h-8 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                                {agent?.iconUrl ? (
+                                  <img src={agent.iconUrl} alt={agent.name} className="w-full h-full object-cover" />
+                                ) : (
+                                  <Swords size={13} className="text-gray-400" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-white truncate">
+                                  {mapName} <span className="text-[10px] font-medium text-gray-400">• {m.queue}</span>
+                                </p>
+                                <p className="text-[10px] font-mono text-gray-400">
+                                  {m.kills}/{m.deaths}/{m.assists} KDA
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="text-xs font-mono font-bold text-gray-200">
+                                {m.teamScore} - {m.enemyScore}
+                              </span>
+                              {m.isRanked ? (
+                                <span
+                                  className={`text-xs font-mono font-black px-2 py-0.5 rounded-md ${
+                                    m.rrChange >= 0
+                                      ? "bg-emerald-500/20 text-emerald-300"
+                                      : "bg-red-500/20 text-red-300"
+                                  }`}
+                                >
+                                  {rrSign}{m.rrChange} RR
+                                </span>
+                              ) : (
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                    m.won ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300"
+                                  }`}
+                                >
+                                  {m.won ? "WIN" : "LOSS"}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
                 )}
               </div>
             )}

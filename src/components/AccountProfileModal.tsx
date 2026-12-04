@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CheckCircle2, Zap, Star, Coins, ShoppingBag, Sparkles, Clock, Loader2, Gift, Award } from "lucide-react";
+import { X, CheckCircle2, Zap, Star, Coins, ShoppingBag, Sparkles, Clock, Loader2, Gift, Award, Swords } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Account, FetchedStoreData } from "../types/account";
+import type { Account, FetchedStoreData, MatchHistoryEntry } from "../types/account";
 import { getRankLabel, getRankIconUrl, getUniqueAccountCard } from "../utils/rankHelpers";
 import { resolveSkinLevel, resolveAccessory, formatCountdown, type ResolvedStoreItem } from "../utils/storeHelpers";
+import { resolveAgent, resolveMapName, type ResolvedAgent } from "../utils/matchHelpers";
 
 interface AccountProfileModalProps {
   account: Account | null;
@@ -24,6 +25,9 @@ export function AccountProfileModal({
   const [storeData, setStoreData] = useState<FetchedStoreData | null>(null);
   const [resolvedSkins, setResolvedSkins] = useState<Record<string, ResolvedStoreItem>>({});
   const [resolvedAccessories, setResolvedAccessories] = useState<Record<string, ResolvedStoreItem>>({});
+  const [matchesData, setMatchesData] = useState<MatchHistoryEntry[] | null>(null);
+  const [resolvedAgents, setResolvedAgents] = useState<Record<string, ResolvedAgent>>({});
+  const [resolvedMaps, setResolvedMaps] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [previewItem, setPreviewItem] = useState<{
     name: string;
@@ -52,32 +56,52 @@ export function AccountProfileModal({
     }
     let cancelled = false;
     setLoading(true);
-    invoke<FetchedStoreData>("fetch_account_store", {
-      profileId: account.profileId,
-      fallbackRegion: account.region ?? null,
-    })
-      .then(async (data) => {
+    Promise.all([
+      invoke<FetchedStoreData>("fetch_account_store", {
+        profileId: account.profileId,
+        fallbackRegion: account.region ?? null,
+      }).catch(() => null),
+      invoke<MatchHistoryEntry[]>("fetch_match_history", {
+        profileId: account.profileId,
+        fallbackRegion: account.region ?? null,
+      }).catch(() => null),
+    ])
+      .then(async ([data, matches]) => {
         if (cancelled) return;
-        setStoreData(data);
-        const skinIds = [
-          ...data.dailyOffers.map((o) => o.uuid),
-          ...(data.nightMarket?.offers.map((o) => o.uuid) ?? []),
-        ];
-        const skinEntries = await Promise.all(
-          skinIds.map(async (id) => [id, await resolveSkinLevel(id)] as const)
-        );
-        if (!cancelled) setResolvedSkins(Object.fromEntries(skinEntries));
-
-        if (data.accessories?.offers) {
-          const accEntries = await Promise.all(
-            data.accessories.offers.map(
-              async (o) => [o.uuid, await resolveAccessory(o.uuid, o.itemTypeId)] as const
-            )
+        if (data) {
+          setStoreData(data);
+          const skinIds = [
+            ...data.dailyOffers.map((o) => o.uuid),
+            ...(data.nightMarket?.offers.map((o) => o.uuid) ?? []),
+          ];
+          const skinEntries = await Promise.all(
+            skinIds.map(async (id) => [id, await resolveSkinLevel(id)] as const)
           );
-          if (!cancelled) setResolvedAccessories(Object.fromEntries(accEntries));
+          if (!cancelled) setResolvedSkins(Object.fromEntries(skinEntries));
+
+          if (data.accessories?.offers) {
+            const accEntries = await Promise.all(
+              data.accessories.offers.map(
+                async (o) => [o.uuid, await resolveAccessory(o.uuid, o.itemTypeId)] as const
+              )
+            );
+            if (!cancelled) setResolvedAccessories(Object.fromEntries(accEntries));
+          }
+        }
+        if (matches) {
+          setMatchesData(matches);
+          const agentIds = Array.from(new Set(matches.map((m) => m.agentId).filter(Boolean) as string[]));
+          const mapIds = Array.from(new Set(matches.map((m) => m.mapId).filter(Boolean)));
+          const [agentEntries, mapEntries] = await Promise.all([
+            Promise.all(agentIds.map(async (id) => [id, await resolveAgent(id)] as const)),
+            Promise.all(mapIds.map(async (id) => [id, await resolveMapName(id)] as const)),
+          ]);
+          if (!cancelled) {
+            setResolvedAgents(Object.fromEntries(agentEntries));
+            setResolvedMaps(Object.fromEntries(mapEntries));
+          }
         }
       })
-      .catch(() => {})
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -372,6 +396,77 @@ export function AccountProfileModal({
                         </div>
                         <p className="text-xs font-semibold text-white truncate">{meta?.name ?? "Skin"}</p>
                       </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Recent Competitive Matches */}
+            {matchesData && matchesData.length > 0 && (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-xs font-bold text-[#00f0d6] uppercase tracking-wider">
+                  <span className="flex items-center gap-1.5">
+                    <Swords size={13} />
+                    Recent Competitive Matches
+                  </span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {matchesData.map((m) => {
+                    const agent = m.agentId ? resolvedAgents[m.agentId] : undefined;
+                    const mapName = resolvedMaps[m.mapId] ?? "Competitive";
+                    const rrSign = m.rrChange >= 0 ? "+" : "";
+                    return (
+                      <div
+                        key={m.matchId}
+                        className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 ${
+                          m.won
+                            ? "bg-emerald-500/[0.06] border-emerald-500/20"
+                            : "bg-red-500/[0.06] border-red-500/20"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                            {agent?.iconUrl ? (
+                              <img src={agent.iconUrl} alt={agent.name} className="w-full h-full object-cover" />
+                            ) : (
+                              <Swords size={14} className="text-gray-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">
+                              {mapName} <span className="text-[10px] font-medium text-gray-400">• {m.queue}</span>
+                            </p>
+                            <p className="text-[11px] font-mono text-gray-400">
+                              {m.kills}/{m.deaths}/{m.assists} KDA
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-xs font-mono font-bold text-gray-200">
+                            {m.teamScore} - {m.enemyScore}
+                          </span>
+                          {m.isRanked ? (
+                            <span
+                              className={`text-xs font-mono font-black px-2 py-0.5 rounded-md ${
+                                m.rrChange >= 0
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "bg-red-500/20 text-red-300"
+                              }`}
+                            >
+                              {rrSign}{m.rrChange} RR
+                            </span>
+                          ) : (
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                m.won ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300"
+                              }`}
+                            >
+                              {m.won ? "WIN" : "LOSS"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

@@ -6,7 +6,7 @@ use std::process::Command;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
 
-use riot_api::{FetchedAccountData, FetchedStoreData};
+use riot_api::{FetchedAccountData, FetchedStoreData, MatchHistoryEntry};
 use riot_client::{
     find_riot_client_exe, get_profiles_dir, has_saved_session, kill_riot_processes,
     open_riot_for_fresh_login, restore_profile_session, snapshot_current_session,
@@ -85,6 +85,17 @@ async fn fetch_account_store(
         .map_err(|e| format!("Store fetch failed: {}", e))
 }
 
+/// Fetches last 5 competitive matches for a saved account profile
+#[tauri::command]
+async fn fetch_match_history(
+    profile_id: String,
+    fallback_region: Option<String>,
+) -> Result<Vec<MatchHistoryEntry>, String> {
+    riot_api::fetch_match_history(Some(&profile_id), fallback_region.as_deref())
+        .await
+        .map_err(|e| format!("Match history fetch failed: {}", e))
+}
+
 /// Swaps the saved Riot session for `profile_id` and launches VALORANT
 #[tauri::command]
 fn launch_account(profile_id: String, custom_path: Option<String>) -> Result<String, String> {
@@ -148,6 +159,7 @@ pub fn run() {
             open_fresh_riot_login,
             refresh_account_stats,
             fetch_account_store,
+            fetch_match_history,
             launch_account,
             delete_account_profile,
             open_redeem_window,
