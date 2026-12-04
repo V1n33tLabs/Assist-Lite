@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Zap, Star, Coins, AlertTriangle, LogIn } from "lucide-react";
-import type { Account } from "../types/account";
+import { Trash2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Zap, Star, Coins, AlertTriangle, LogIn, ShoppingBag, Sparkles, Clock, Loader2, X, Pencil, Check } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
+import type { Account, FetchedStoreData } from "../types/account";
 import { getRankLabel, getRankIconUrl, getInitials, getUniqueAccountCard } from "../utils/rankHelpers";
+import { resolveSkinLevel, resolveAccessory, formatCountdown, type ResolvedStoreItem } from "../utils/storeHelpers";
 
 interface AccountCardProps {
   account: Account;
@@ -17,6 +19,8 @@ interface AccountCardProps {
   onMovePrev?: () => void;
   onMoveNext?: () => void;
   onRelogin?: () => void;
+  onUpdate?: (updates: Partial<Account>) => void;
+  onOpenProfile?: () => void;
   isDragTarget?: boolean;
   onDragStart?: () => void;
   onDragOver?: (e: React.DragEvent) => void;
@@ -38,6 +42,8 @@ export function AccountCard({
   onMovePrev,
   onMoveNext,
   onRelogin,
+  onUpdate,
+  onOpenProfile,
   isDragTarget,
   onDragStart,
   onDragOver,
@@ -46,6 +52,78 @@ export function AccountCard({
   onDragEnd,
 }: AccountCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState<"wallet" | "store" | "accessories" | "nightmarket">("wallet");
+  const [storeData, setStoreData] = useState<FetchedStoreData | null>(null);
+  const [resolvedSkins, setResolvedSkins] = useState<Record<string, ResolvedStoreItem>>({});
+  const [resolvedAccessories, setResolvedAccessories] = useState<Record<string, ResolvedStoreItem>>({});
+  const [storeLoading, setStoreLoading] = useState(false);
+  const [storeError, setStoreError] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<{
+    name: string;
+    imageUrl: string | null;
+    typeLabel: string;
+    priceText: string;
+    discountBadge?: string;
+  } | null>(null);
+
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState(account.displayName);
+  const accent = "#ff4655";
+
+  const handleSaveEdit = () => {
+    onUpdate?.({
+      displayName: editName.trim() || gameName,
+    });
+    setEditing(false);
+  };
+
+  const loadStoreIfNeeded = async () => {
+    if (storeData || storeLoading) return;
+    if (!account.profileId) {
+      setStoreError("No saved session. Sign in again to view store.");
+      return;
+    }
+    setStoreLoading(true);
+    setStoreError(null);
+    try {
+      const data = await invoke<FetchedStoreData>("fetch_account_store", {
+        profileId: account.profileId,
+        fallbackRegion: account.region ?? null,
+      });
+      setStoreData(data);
+
+      // Resolve daily + night market skins
+      const skinIds = [
+        ...data.dailyOffers.map((o) => o.uuid),
+        ...(data.nightMarket?.offers.map((o) => o.uuid) ?? []),
+      ];
+      const skinEntries = await Promise.all(
+        skinIds.map(async (id) => [id, await resolveSkinLevel(id)] as const)
+      );
+      setResolvedSkins(Object.fromEntries(skinEntries));
+
+      // Resolve accessories
+      if (data.accessories?.offers) {
+        const accEntries = await Promise.all(
+          data.accessories.offers.map(
+            async (o) => [o.uuid, await resolveAccessory(o.uuid, o.itemTypeId)] as const
+          )
+        );
+        setResolvedAccessories(Object.fromEntries(accEntries));
+      }
+    } catch (err) {
+      setStoreError(typeof err === "string" ? err : "Failed to load store.");
+    } finally {
+      setStoreLoading(false);
+    }
+  };
+
+  const handleTabClick = (tab: "wallet" | "store" | "accessories" | "nightmarket") => {
+    setActiveTab(tab);
+    if (tab !== "wallet") {
+      loadStoreIfNeeded();
+    }
+  };
   const overview = account.overview;
   const rank = overview?.rank;
 
@@ -66,11 +144,10 @@ export function AccountCard({
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ duration: 0.16 }}
       draggable
       onDragStart={onDragStart}
       onDragOver={onDragOver}
@@ -113,63 +190,70 @@ export function AccountCard({
 
       {/* Top Banner / Card Content Area */}
       <div className="p-4 sm:p-5 relative z-10">
-        {/* Row 1: Profile Player Card + Riot ID + Active/Switch Button */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {/* Player Card Avatar with subtle neon outline */}
-            <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-[#191924] border border-white/10 flex items-center justify-center shadow-lg group-hover:border-white/20 transition-all">
-              {cardUrl ? (
-                <img
-                  src={cardUrl}
-                  alt={gameName}
-                  className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLElement).style.display = "none";
-                  }}
-                />
-              ) : (
-                <span className="font-extrabold text-sm tracking-wider text-gray-300">
-                  {getInitials(gameName)}
-                </span>
-              )}
-              {isActive && (
-                <div className="absolute bottom-1 right-1 w-3 h-3 rounded-full bg-[#00f0d6] border-2 border-[#12131b] shadow-[0_0_10px_#00f0d6]" />
-              )}
-            </div>
-
-            {/* Game Name & Tag */}
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 truncate">
-                <span className="font-black text-[17px] text-white tracking-tight truncate group-hover:text-red-100 transition-colors">
-                  {gameName}
-                </span>
-                {tagLine && (
-                  <span className="text-xs text-gray-300 font-mono font-medium shrink-0 bg-white/[0.08] px-1.5 py-0.5 rounded-md border border-white/10">
-                    #{tagLine}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2 mt-1">
-                {account.displayName !== gameName && (
-                  <span className="text-[11px] font-semibold text-gray-400">
-                    {account.displayName} •
-                  </span>
-                )}
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/[0.08] text-gray-300 border border-white/5">
-                  {account.region ?? "AP"}
-                </span>
-                {account.sessionExpired && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                    <AlertTriangle size={10} />
-                    Expired
-                  </span>
-                )}
-              </div>
-            </div>
+        {/* Row 1: Profile Player Card + Full Riot ID (tap to open full profile) */}
+        <div
+          onClick={onOpenProfile}
+          title="Click to view full profile"
+          className="flex items-center gap-3.5 min-w-0 cursor-pointer"
+        >
+          {/* Player Card Avatar */}
+          <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-[#191924] border border-white/10 flex items-center justify-center shadow-lg group-hover:border-white/20 transition-all">
+            {cardUrl ? (
+              <img
+                src={cardUrl}
+                alt={gameName}
+                className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = "none";
+                }}
+              />
+            ) : (
+              <span className="font-extrabold text-sm tracking-wider text-gray-300">
+                {getInitials(gameName)}
+              </span>
+            )}
+            {isActive && (
+              <div className="absolute bottom-1 right-1 w-3 h-3 rounded-full bg-[#00f0d6] border-2 border-[#12131b] shadow-[0_0_10px_#00f0d6]" />
+            )}
           </div>
 
-          {/* Action Button: Active Tag or Switch/Launch Button */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Full Game Name & Tag */}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-black text-[17px] text-white tracking-tight group-hover:text-red-100 transition-colors">
+                {gameName}
+              </span>
+              {tagLine && (
+                <span className="text-xs text-gray-300 font-mono font-medium shrink-0 bg-white/[0.08] px-1.5 py-0.5 rounded-md border border-white/10">
+                  #{tagLine}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              {account.displayName !== gameName && (
+                <span
+                  className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/5"
+                  style={{ color: accent }}
+                >
+                  {account.displayName}
+                </span>
+              )}
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/[0.08] text-gray-300 border border-white/5">
+                {account.region ?? "AP"}
+              </span>
+              {account.sessionExpired && (
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                  <AlertTriangle size={10} />
+                  Expired
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Row 1.5: Action Buttons Bar (below name so full Riot ID is always visible) */}
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <div>
             {isActive ? (
               <button
                 onClick={(e) => {
@@ -177,10 +261,14 @@ export function AccountCard({
                   onLaunch();
                 }}
                 disabled={launching}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black bg-[#ff4655] hover:bg-[#ff5e6c] text-white transition-all cursor-pointer shadow-[0_4px_20px_rgba(255,70,85,0.45)] active:scale-95 disabled:opacity-50 tracking-wider uppercase"
+                className="flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-black text-white transition-all cursor-pointer active:scale-95 disabled:opacity-50 tracking-wider uppercase"
+                style={{
+                  background: accent,
+                  boxShadow: `0 4px 18px ${accent}66`,
+                }}
                 title="Active Account - Click to Launch VALORANT"
               >
-                <CheckCircle2 size={14} className="text-white" />
+                <CheckCircle2 size={13} className="text-white" />
                 <span>{launching ? "Launching…" : "Launch"}</span>
               </button>
             ) : (
@@ -191,61 +279,108 @@ export function AccountCard({
                   onLaunch();
                 }}
                 disabled={launching}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.07] hover:bg-[#ff4655] text-gray-200 hover:text-white border border-white/10 hover:border-transparent transition-all shadow-sm cursor-pointer disabled:opacity-50 active:scale-95 tracking-wide"
+                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-white/[0.07] hover:bg-[#ff4655] text-gray-200 hover:text-white border border-white/10 hover:border-transparent transition-all shadow-sm cursor-pointer disabled:opacity-50 active:scale-95 tracking-wide"
               >
                 {launching ? "Starting…" : "Switch"}
               </button>
             )}
+          </div>
 
-            {/* Quick Actions (Move / Refresh / Delete) */}
-            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-              {canMovePrev && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMovePrev?.();
-                  }}
-                  title="Move earlier"
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-                >
-                  <ChevronLeft size={13} />
-                </button>
-              )}
-              {canMoveNext && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMoveNext?.();
-                  }}
-                  title="Move later"
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-                >
-                  <ChevronRight size={13} />
-                </button>
-              )}
+          {/* Quick Actions (Move / Edit / Refresh / Delete) */}
+          <div className="flex items-center gap-0.5">
+            {canMovePrev && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onRefresh();
+                  onMovePrev?.();
                 }}
-                title="Refresh stats"
+                title="Move earlier"
                 className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
               >
-                <RefreshCw size={13} />
+                <ChevronLeft size={13} />
               </button>
+            )}
+            {canMoveNext && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onRemove();
+                  onMoveNext?.();
                 }}
-                title="Remove account"
-                className="p-1.5 rounded-lg text-gray-400 hover:text-[#ff4655] hover:bg-[#ff4655]/15 transition-all cursor-pointer"
+                title="Move later"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
               >
-                <Trash2 size={13} />
+                <ChevronRight size={13} />
               </button>
-            </div>
+            )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setEditName(account.displayName);
+                setEditing(!editing);
+              }}
+              title="Edit nickname"
+              className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                editing ? "text-white bg-white/15" : "text-gray-400 hover:text-white hover:bg-white/10"
+              }`}
+            >
+              <Pencil size={12} />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onRefresh();
+              }}
+              title="Refresh stats"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+            >
+              <RefreshCw size={13} />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove();
+              }}
+              title="Remove account"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-[#ff4655] hover:bg-[#ff4655]/15 transition-all cursor-pointer"
+            >
+              <Trash2 size={13} />
+            </button>
           </div>
         </div>
+
+        {/* Inline Edit Nickname & Card Color */}
+        <AnimatePresence>
+          {editing && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 p-3 rounded-xl bg-black/40 border border-white/10 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2">
+                  <input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSaveEdit();
+                      if (e.key === "Escape") setEditing(false);
+                    }}
+                    placeholder="Nickname (e.g. Main, Smurf)"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg text-xs bg-white/[0.06] border border-white/10 text-white outline-none focus:border-[#ff4655]"
+                  />
+                  <button
+                    onClick={handleSaveEdit}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#ff4655] hover:bg-[#ff5e6c] text-white flex items-center gap-1 cursor-pointer"
+                  >
+                    <Check size={12} />
+                    <span>Save</span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Persistent Session Expired Banner */}
         {account.sessionExpired && (
@@ -313,11 +448,11 @@ export function AccountCard({
         onClick={() => setExpanded(!expanded)}
         className="w-full py-2 px-4 bg-black/40 hover:bg-black/60 border-t border-white/[0.06] flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-400 hover:text-white transition-all cursor-pointer relative z-10"
       >
-        <span>{expanded ? "Collapse details" : "Wallet & Currencies"}</span>
+        <span>{expanded ? "Collapse details" : "Wallet, Store & Accessories"}</span>
         {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
       </button>
 
-      {/* Expandable Section for Wallets */}
+      {/* Expandable Section: Wallet, Daily Store, Accessories, Night Market */}
       <AnimatePresence>
         {expanded && (
           <motion.div
@@ -327,43 +462,339 @@ export function AccountCard({
             transition={{ duration: 0.2 }}
             className="overflow-hidden bg-black/60 border-t border-white/[0.06] relative z-10"
           >
-            <div className="p-3.5 grid grid-cols-3 gap-2.5">
-              <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-yellow-500/30 transition-colors">
-                <div className="flex items-center gap-1 text-[#ffd700] mb-0.5">
-                  <Zap size={14} className="fill-[#ffd700]" />
-                  <span className="text-xs font-black font-mono">
-                    {(overview?.vpBalance ?? 0).toLocaleString()}
-                  </span>
-                </div>
-                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
-                  VP
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-teal-500/30 transition-colors">
-                <div className="flex items-center gap-1 text-[#00f0d6] mb-0.5">
-                  <Star size={14} className="fill-[#00f0d6]" />
-                  <span className="text-xs font-black font-mono">
-                    {(overview?.radianiteBalance ?? 0).toLocaleString()}
-                  </span>
-                </div>
-                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
-                  Radianite
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-red-400/30 transition-colors">
-                <div className="flex items-center gap-1 text-[#ff7885] mb-0.5">
-                  <Coins size={14} className="fill-[#ff7885]" />
-                  <span className="text-xs font-black font-mono">
-                    {(overview?.kingdomCredits ?? 0).toLocaleString()}
-                  </span>
-                </div>
-                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
-                  Kingdom
-                </span>
-              </div>
+            {/* Sub-navigation Tabs */}
+            <div className="flex items-center gap-1 px-3.5 pt-3 pb-1 border-b border-white/[0.05]">
+              <button
+                onClick={() => handleTabClick("wallet")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                  activeTab === "wallet"
+                    ? "bg-white/10 text-white"
+                    : "text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                Wallet
+              </button>
+              <button
+                onClick={() => handleTabClick("store")}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                  activeTab === "store"
+                    ? "bg-[#ff4655]/20 text-[#ff4655] border border-[#ff4655]/30"
+                    : "text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                <ShoppingBag size={11} />
+                <span>Daily Store</span>
+              </button>
+              <button
+                onClick={() => handleTabClick("accessories")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                  activeTab === "accessories"
+                    ? "bg-white/10 text-white"
+                    : "text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                Accessories
+              </button>
+              {storeData?.nightMarket && (
+                <button
+                  onClick={() => handleTabClick("nightmarket")}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                    activeTab === "nightmarket"
+                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                      : "text-amber-400/80 hover:text-amber-300"
+                  }`}
+                >
+                  <Sparkles size={11} />
+                  <span>Night Market</span>
+                </button>
+              )}
             </div>
+
+            {activeTab === "wallet" && (
+              <div className="p-3.5 grid grid-cols-3 gap-2.5">
+                <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-yellow-500/30 transition-colors">
+                  <div className="flex items-center gap-1 text-[#ffd700] mb-0.5">
+                    <Zap size={14} className="fill-[#ffd700]" />
+                    <span className="text-xs font-black font-mono">
+                      {(overview?.vpBalance ?? 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
+                    VP
+                  </span>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-teal-500/30 transition-colors">
+                  <div className="flex items-center gap-1 text-[#00f0d6] mb-0.5">
+                    <Star size={14} className="fill-[#00f0d6]" />
+                    <span className="text-xs font-black font-mono">
+                      {(overview?.radianiteBalance ?? 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
+                    Radianite
+                  </span>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/5 flex flex-col items-center justify-center text-center hover:border-red-400/30 transition-colors">
+                  <div className="flex items-center gap-1 text-[#ff7885] mb-0.5">
+                    <Coins size={14} className="fill-[#ff7885]" />
+                    <span className="text-xs font-black font-mono">
+                      {(overview?.kingdomCredits ?? 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
+                    Kingdom
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {activeTab !== "wallet" && (
+              <div className="p-3.5">
+                {storeLoading && (
+                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-400">
+                    <Loader2 size={14} className="animate-spin text-[#ff4655]" />
+                    <span>Loading store from Riot…</span>
+                  </div>
+                )}
+
+                {!storeLoading && storeError && (
+                  <div className="py-4 text-center text-xs text-amber-300">
+                    {storeError}
+                  </div>
+                )}
+
+                {!storeLoading && !storeError && storeData && activeTab === "store" && (
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
+                      <span>Daily Rotation (4 Skins)</span>
+                      <span className="flex items-center gap-1 font-mono text-gray-300">
+                        <Clock size={10} />
+                        {formatCountdown(storeData.dailyRemainingSeconds)}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {storeData.dailyOffers.map((offer) => {
+                        const meta = resolvedSkins[offer.uuid];
+                        return (
+                          <button
+                            type="button"
+                            key={offer.uuid}
+                            onClick={() =>
+                              setPreviewItem({
+                                name: meta?.name ?? "Weapon Skin",
+                                imageUrl: meta?.largeUrl ?? meta?.iconUrl ?? null,
+                                typeLabel: meta?.typeLabel ?? "Weapon Skin",
+                                priceText: offer.cost > 0 ? `${offer.cost.toLocaleString()} VP` : "",
+                              })
+                            }
+                            className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/5 hover:border-white/20 flex flex-col justify-between gap-2 transition-all cursor-pointer text-left"
+                          >
+                            <div className="h-12 flex items-center justify-center">
+                              {meta?.iconUrl ? (
+                                <img
+                                  src={meta.iconUrl}
+                                  alt={meta.name}
+                                  className="max-h-full max-w-full object-contain drop-shadow"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 rounded bg-white/5" />
+                              )}
+                            </div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-semibold text-gray-200 truncate">
+                                {meta?.name ?? "Loading…"}
+                              </span>
+                              <span className="text-[10px] font-mono font-bold text-[#ffd700] shrink-0">
+                                {offer.cost > 0 ? `${offer.cost} VP` : ""}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {!storeLoading && !storeError && storeData && activeTab === "accessories" && (
+                  <div className="flex flex-col gap-2.5">
+                    {storeData.accessories ? (
+                      <>
+                        <div className="flex items-center justify-between text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
+                          <span>Accessory Store</span>
+                          <span className="flex items-center gap-1 font-mono text-gray-300">
+                            <Clock size={10} />
+                            {formatCountdown(storeData.accessories.remainingSeconds)}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {storeData.accessories.offers.map((offer) => {
+                            const meta = resolvedAccessories[offer.uuid];
+                            return (
+                              <button
+                                type="button"
+                                key={offer.uuid}
+                                onClick={() =>
+                                  setPreviewItem({
+                                    name: meta?.name ?? "Accessory",
+                                    imageUrl: meta?.largeUrl ?? meta?.iconUrl ?? null,
+                                    typeLabel: meta?.typeLabel ?? "Accessory",
+                                    priceText: `${offer.cost.toLocaleString()} KC`,
+                                  })
+                                }
+                                className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/5 hover:border-white/20 flex items-center gap-2.5 transition-all cursor-pointer text-left"
+                              >
+                                <div className="w-9 h-9 rounded-lg bg-black/40 border border-white/5 flex items-center justify-center shrink-0 overflow-hidden">
+                                  {meta?.iconUrl ? (
+                                    <img
+                                      src={meta.iconUrl}
+                                      alt={meta.name}
+                                      className="w-full h-full object-contain"
+                                    />
+                                  ) : (
+                                    <Coins size={13} className="text-[#ff7885]" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[11px] font-semibold text-gray-200 truncate">
+                                    {meta?.name ?? "Accessory"}
+                                  </p>
+                                  <p className="text-[10px] font-mono font-bold text-[#ff7885]">
+                                    {offer.cost.toLocaleString()} KC
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="py-4 text-center text-xs text-gray-400">
+                        No accessory offers available.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {!storeLoading && !storeError && storeData?.nightMarket && activeTab === "nightmarket" && (
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between text-[10px] text-amber-300 uppercase tracking-wider font-semibold">
+                      <span>Night Market ({storeData.nightMarket.offers.length} Offers)</span>
+                      <span className="flex items-center gap-1 font-mono">
+                        <Clock size={10} />
+                        {formatCountdown(storeData.nightMarket.remainingSeconds)}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {storeData.nightMarket.offers.map((offer) => {
+                        const meta = resolvedSkins[offer.uuid];
+                        return (
+                          <button
+                            type="button"
+                            key={offer.uuid}
+                            onClick={() =>
+                              setPreviewItem({
+                                name: meta?.name ?? "Weapon Skin",
+                                imageUrl: meta?.largeUrl ?? meta?.iconUrl ?? null,
+                                typeLabel: "Night Market",
+                                priceText: `${offer.discountCost.toLocaleString()} VP`,
+                                discountBadge: `-${offer.discountPercent}%`,
+                              })
+                            }
+                            className="p-2.5 rounded-xl bg-amber-500/[0.06] hover:bg-amber-500/[0.12] border border-amber-500/20 hover:border-amber-400/40 flex flex-col justify-between gap-1.5 transition-all cursor-pointer text-left"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                                -{offer.discountPercent}%
+                              </span>
+                              <span className="text-[10px] font-mono font-bold text-[#ffd700]">
+                                {offer.discountCost} VP
+                              </span>
+                            </div>
+                            <div className="h-10 flex items-center justify-center">
+                              {meta?.iconUrl && (
+                                <img
+                                  src={meta.iconUrl}
+                                  alt={meta.name}
+                                  className="max-h-full max-w-full object-contain"
+                                />
+                              )}
+                            </div>
+                            <p className="text-[11px] font-semibold text-gray-200 truncate">
+                              {meta?.name ?? "Skin"}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Tap-to-Expand Item Preview Modal */}
+      <AnimatePresence>
+        {previewItem && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPreviewItem(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-sm rounded-2xl bg-[#14151f] border border-white/15 p-5 shadow-2xl flex flex-col items-center gap-4"
+            >
+              <button
+                type="button"
+                onClick={() => setPreviewItem(null)}
+                className="absolute top-3 right-3 p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+
+              <div className="flex items-center gap-2 self-start">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-gray-300">
+                  {previewItem.typeLabel}
+                </span>
+                {previewItem.discountBadge && (
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                    {previewItem.discountBadge}
+                  </span>
+                )}
+              </div>
+
+              <div className="w-full h-56 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center p-4 overflow-hidden">
+                {previewItem.imageUrl ? (
+                  <img
+                    src={previewItem.imageUrl}
+                    alt={previewItem.name}
+                    className="max-h-full max-w-full object-contain drop-shadow-lg"
+                  />
+                ) : (
+                  <ShoppingBag size={36} className="text-gray-500" />
+                )}
+              </div>
+
+              <div className="w-full flex items-center justify-between gap-3">
+                <h3 className="text-sm font-bold text-white leading-snug">
+                  {previewItem.name}
+                </h3>
+                {previewItem.priceText && (
+                  <span className="text-xs font-mono font-black text-[#ffd700] shrink-0">
+                    {previewItem.priceText}
+                  </span>
+                )}
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

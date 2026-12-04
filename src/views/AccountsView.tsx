@@ -3,6 +3,7 @@ import { Search, Users, Sparkles, UserPlus } from "lucide-react";
 import { useState } from "react";
 import type { Account } from "../types/account";
 import { AccountCard } from "../components/AccountCard";
+import { AccountProfileModal } from "../components/AccountProfileModal";
 
 interface AccountsViewProps {
   accounts: Account[];
@@ -16,6 +17,7 @@ interface AccountsViewProps {
   onMove: (id: string, direction: "prev" | "next") => void;
   onReorder: (fromId: string, toId: string) => void;
   onRelogin: () => void;
+  onUpdate: (id: string, updates: Partial<Account>) => void;
 }
 
 export function AccountsView({
@@ -30,10 +32,12 @@ export function AccountsView({
   onMove,
   onReorder,
   onRelogin,
+  onUpdate,
 }: AccountsViewProps) {
   const [search, setSearch] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [profileAccount, setProfileAccount] = useState<Account | null>(null);
 
   const filtered = accounts.filter(
     (a) =>
@@ -94,8 +98,8 @@ export function AccountsView({
         {filtered.length === 0 ? (
           <EmptyState onAdd={onAddAccount} hasAccounts={accounts.length > 0} />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-w-5xl">
-            <AnimatePresence mode="popLayout">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start">
+            <AnimatePresence>
               {filtered.map((account, idx) => (
                 <AccountCard
                   key={account.id}
@@ -111,6 +115,8 @@ export function AccountsView({
                   onMovePrev={() => onMove(account.id, "prev")}
                   onMoveNext={() => onMove(account.id, "next")}
                   onRelogin={onRelogin}
+                  onUpdate={(updates) => onUpdate(account.id, updates)}
+                  onOpenProfile={() => setProfileAccount(account)}
                   isDragTarget={dragOverId === account.id && draggedId !== account.id}
                   onDragStart={() => setDraggedId(account.id)}
                   onDragOver={(e) => {
@@ -139,6 +145,16 @@ export function AccountsView({
           </div>
         )}
       </div>
+
+      <AccountProfileModal
+        account={profileAccount}
+        isActive={profileAccount?.id === activeId}
+        onClose={() => setProfileAccount(null)}
+        onLaunch={() => {
+          if (profileAccount) onLaunch(profileAccount.id);
+        }}
+        launching={launchingId === profileAccount?.id}
+      />
     </div>
   );
 }

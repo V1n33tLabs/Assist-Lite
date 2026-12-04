@@ -3,9 +3,10 @@ mod riot_client;
 
 use std::fs;
 use std::process::Command;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
 
-use riot_api::FetchedAccountData;
+use riot_api::{FetchedAccountData, FetchedStoreData};
 use riot_client::{
     find_riot_client_exe, get_profiles_dir, has_saved_session, kill_riot_processes,
     open_riot_for_fresh_login, restore_profile_session, snapshot_current_session,
@@ -73,6 +74,17 @@ async fn refresh_account_stats(
         .map_err(|e| format!("Refresh failed: {}. If Riot Client is running on this account, try again.", e))
 }
 
+/// Fetches live Daily Store, Night Market, and Accessories for a saved account profile
+#[tauri::command]
+async fn fetch_account_store(
+    profile_id: String,
+    fallback_region: Option<String>,
+) -> Result<FetchedStoreData, String> {
+    riot_api::fetch_account_store(Some(&profile_id), fallback_region.as_deref())
+        .await
+        .map_err(|e| format!("Store fetch failed: {}", e))
+}
+
 /// Swaps the saved Riot session for `profile_id` and launches VALORANT
 #[tauri::command]
 fn launch_account(profile_id: String, custom_path: Option<String>) -> Result<String, String> {
@@ -104,6 +116,27 @@ fn delete_account_profile(profile_id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Opens an in-app Redeem Code webview window (incognito so accounts never share cookies)
+#[tauri::command]
+async fn open_redeem_window(app: AppHandle, profile_id: String, account_name: String) -> Result<(), String> {
+    let label = format!("redeem-{}", profile_id.replace('-', ""));
+    if let Some(existing) = app.get_webview_window(&label) {
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+
+    let url = WebviewUrl::External("https://redeem.riotgames.com/".parse().map_err(|e| format!("{}", e))?);
+    WebviewWindowBuilder::new(&app, label, url)
+        .title(format!("Redeem Code — {}", account_name))
+        .inner_size(960.0, 720.0)
+        .center()
+        .incognito(true)
+        .build()
+        .map_err(|e| format!("Failed to open redeem window: {}", e))?;
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -114,8 +147,10 @@ pub fn run() {
             capture_current_account,
             open_fresh_riot_login,
             refresh_account_stats,
+            fetch_account_store,
             launch_account,
             delete_account_profile,
+            open_redeem_window,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Assist Lite application");

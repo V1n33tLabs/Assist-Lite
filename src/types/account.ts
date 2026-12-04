@@ -54,3 +54,38 @@ export interface FetchedAccountData {
   kingdomCredits: number;
   playerCardUrl?: string;
 }
+
+export interface StoreOffer {
+  uuid: string;
+  cost: number;
+}
+
+export interface NightMarketOffer {
+  uuid: string;
+  baseCost: number;
+  discountCost: number;
+  discountPercent: number;
+}
+
+export interface NightMarketData {
+  remainingSeconds: number;
+  offers: NightMarketOffer[];
+}
+
+export interface AccessoryOffer {
+  uuid: string;
+  itemTypeId: string;
+  cost: number;
+}
+
+export interface AccessoryStoreData {
+  remainingSeconds: number;
+  offers: AccessoryOffer[];
+}
+
+export interface FetchedStoreData {
+  dailyRemainingSeconds: number;
+  dailyOffers: StoreOffer[];
+  nightMarket?: NightMarketData;
+  accessories?: AccessoryStoreData;
+}

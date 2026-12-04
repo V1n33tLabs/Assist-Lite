@@ -4,11 +4,6 @@ import { X, UserPlus, LogIn, Download, Loader2, AlertCircle, CheckCircle2, Info 
 import { invoke } from "@tauri-apps/api/core";
 import type { FetchedAccountData } from "../types/account";
 
-const ACCENT_COLORS = [
-  "#ff4655", "#c89b3c", "#00c8b4", "#aad4f5",
-  "#77f29a", "#ff6060", "#b4c4d4", "#9b59b6",
-];
-
 interface CaptureResult {
   profileId: string;
   data: FetchedAccountData;
@@ -18,12 +13,11 @@ interface AddAccountModalProps {
   open: boolean;
   onClose: () => void;
   riotClientPath: string;
-  onCaptured: (profileId: string, data: FetchedAccountData, nickname?: string, color?: string) => void;
+  onCaptured: (profileId: string, data: FetchedAccountData, nickname?: string) => void;
 }
 
 export function AddAccountModal({ open, onClose, riotClientPath, onCaptured }: AddAccountModalProps) {
   const [nickname, setNickname] = useState("");
-  const [color, setColor] = useState(ACCENT_COLORS[0]);
   const [loading, setLoading] = useState<"capture" | "fresh" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<"idle" | "waiting" | "importing">("idle");
@@ -42,7 +36,6 @@ export function AddAccountModal({ open, onClose, riotClientPath, onCaptured }: A
       stopPolling();
       setError(null);
       setNickname("");
-      setColor(ACCENT_COLORS[0]);
     }
     return () => stopPolling();
   }, [open]);
@@ -57,7 +50,7 @@ export function AddAccountModal({ open, onClose, riotClientPath, onCaptured }: A
         fallbackRegion: null,
       });
       stopPolling();
-      onCaptured(res.profileId, res.data, nickname, color);
+      onCaptured(res.profileId, res.data, nickname);
       onClose();
     } catch (err) {
       const msg = typeof err === "string" ? err : String(err);
@@ -91,7 +84,7 @@ export function AddAccountModal({ open, onClose, riotClientPath, onCaptured }: A
             fallbackRegion: null,
           });
           stopPolling();
-          onCaptured(res.profileId, res.data, nickname, color);
+          onCaptured(res.profileId, res.data, nickname);
           onClose();
         } catch {
           // Keep waiting — Riot Client might still be loading
@@ -167,28 +160,6 @@ export function AddAccountModal({ open, onClose, riotClientPath, onCaptured }: A
                   />
                 </div>
 
-                {/* Color picker */}
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--color-text-muted)" }}>
-                    Card Color
-                  </span>
-                  <div className="flex gap-2">
-                    {ACCENT_COLORS.map(c => (
-                      <button
-                        key={c}
-                        onClick={() => setColor(c)}
-                        className="w-6 h-6 rounded-full transition-transform"
-                        style={{
-                          background: c,
-                          transform: color === c ? "scale(1.3)" : "scale(1)",
-                          outline: color === c ? `2px solid ${c}` : "none",
-                          outlineOffset: "2px",
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
                 {/* Error */}
                 {error && (
                   <div className="flex items-start gap-2 p-3 rounded-xl text-xs" style={{ background: "#ff465518", border: "1px solid #ff465544", color: "#ff7a85" }}>
@@ -236,7 +207,7 @@ export function AddAccountModal({ open, onClose, riotClientPath, onCaptured }: A
                     onClick={handleFreshLogin}
                     disabled={loading !== null}
                     className="w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-                    style={{ background: color, color: "#fff" }}
+                    style={{ background: "#ff4655", color: "#fff" }}
                   >
                     {loading === "fresh" ? <Loader2 size={15} className="animate-spin" /> : <LogIn size={15} />}
                     {step === "waiting" ? "Re-open Riot Client" : "Sign In to New Account"}

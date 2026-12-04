@@ -401,6 +401,9 @@ async fn fetch_region_and_shard(
     client: &reqwest::Client,
     access_token: &str,
     id_token: Option<&str>,
+    entitlements_token: &str,
+    puuid: &str,
+    client_version: &str,
     fallback_region: Option<&str>,
 ) -> (String, String) {
     if let Some(idt) = id_token {
@@ -419,6 +422,29 @@ async fn fetch_region_and_shard(
             }
         }
     }
+
+    // Fallback: probe account-xp across shards and pick the shard with actual level/XP progress
+    for shard in ["ap", "na", "eu", "kr"] {
+        if let Ok(resp) = client
+            .get(format!("https://pd.{}.a.pvp.net/account-xp/v1/players/{}", shard, puuid))
+            .header(AUTHORIZATION, format!("Bearer {}", access_token))
+            .header("X-Riot-Entitlements-JWT", entitlements_token)
+            .header("X-Riot-ClientPlatform", CLIENT_PLATFORM)
+            .header("X-Riot-ClientVersion", client_version)
+            .timeout(std::time::Duration::from_secs(4))
+            .send()
+            .await
+        {
+            if let Ok(json) = resp.json::<Value>().await {
+                let lvl = json["Progress"]["Level"].as_u64().unwrap_or(0);
+                let xp = json["Progress"]["XP"].as_u64().unwrap_or(0);
+                if lvl > 1 || xp > 0 {
+                    return region_to_display(shard);
+                }
+            }
+        }
+    }
+
     region_to_display(fallback_region.unwrap_or("ap"))
 }
 
@@ -431,23 +457,9 @@ pub async fn fetch_full_account_data(
     profile_id: Option<&str>,
     fallback_region: Option<&str>,
 ) -> Result<FetchedAccountData, String> {
-    // Always try lockfile first if Riot Client is running
-    let tokens = match get_tokens_from_lockfile().await {
-        Ok(t) => t,
-        Err(lockfile_err) => {
-            // Riot Client is not running — try profile YAML methods
-            match profile_id {
-                Some(pid) => get_tokens_from_profile(pid)
-                    .await
-                    .map_err(|profile_err| {
-                        format!(
-                            "Could not get tokens. Lockfile: {}. Profile: {}",
-                            lockfile_err, profile_err
-                        )
-                    })?,
-                None => return Err(format!("Please open Riot Client first. {}", lockfile_err)),
-            }
-        }
+    let tokens = match profile_id {
+        Some(pid) => get_tokens_from_profile(pid).await?,
+        None => get_tokens_from_lockfile().await?,
     };
 
     let client = reqwest::Client::builder()
@@ -459,6 +471,9 @@ pub async fn fetch_full_account_data(
         &client,
         &tokens.access_token,
         tokens.id_token.as_deref(),
+        &tokens.entitlements_token,
+        &tokens.puuid,
+        &client_version,
         fallback_region,
     )
     .await;
@@ -610,5 +625,230 @@ pub async fn fetch_full_account_data(
         radianite_balance,
         kingdom_credits,
         player_card_url,
+    })
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct StoreOffer {
+    pub uuid: String,
+    pub cost: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct NightMarketOffer {
+    pub uuid: String,
+    #[serde(rename = "baseCost")]
+    pub base_cost: u32,
+    #[serde(rename = "discountCost")]
+    pub discount_cost: u32,
+    #[serde(rename = "discountPercent")]
+    pub discount_percent: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct NightMarketData {
+    #[serde(rename = "remainingSeconds")]
+    pub remaining_seconds: u64,
+    pub offers: Vec<NightMarketOffer>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct AccessoryOffer {
+    pub uuid: String,
+    #[serde(rename = "itemTypeId")]
+    pub item_type_id: String,
+    pub cost: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct AccessoryStoreData {
+    #[serde(rename = "remainingSeconds")]
+    pub remaining_seconds: u64,
+    pub offers: Vec<AccessoryOffer>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct FetchedStoreData {
+    #[serde(rename = "dailyRemainingSeconds")]
+    pub daily_remaining_seconds: u64,
+    #[serde(rename = "dailyOffers")]
+    pub daily_offers: Vec<StoreOffer>,
+    #[serde(rename = "nightMarket")]
+    pub night_market: Option<NightMarketData>,
+    pub accessories: Option<AccessoryStoreData>,
+}
+
+const VP_CURRENCY_ID: &str = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741";
+const KC_CURRENCY_ID: &str = "85ca954a-41f2-ce94-9b45-8ca3dd39a00d";
+
+pub async fn fetch_account_store(
+    profile_id: Option<&str>,
+    fallback_region: Option<&str>,
+) -> Result<FetchedStoreData, String> {
+    let tokens = match profile_id {
+        Some(pid) => get_tokens_from_profile(pid).await?,
+        None => get_tokens_from_lockfile().await?,
+    };
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let client_version = fetch_client_version(&client).await;
+    let (_region, shard) = fetch_region_and_shard(
+        &client,
+        &tokens.access_token,
+        tokens.id_token.as_deref(),
+        &tokens.entitlements_token,
+        &tokens.puuid,
+        &client_version,
+        fallback_region,
+    )
+    .await;
+
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        AUTHORIZATION,
+        HeaderValue::from_str(&format!("Bearer {}", tokens.access_token)).map_err(|e| e.to_string())?,
+    );
+    headers.insert(
+        "X-Riot-Entitlements-JWT",
+        HeaderValue::from_str(&tokens.entitlements_token).map_err(|e| e.to_string())?,
+    );
+    headers.insert("X-Riot-ClientPlatform", HeaderValue::from_static(CLIENT_PLATFORM));
+    headers.insert(
+        "X-Riot-ClientVersion",
+        HeaderValue::from_str(&client_version).map_err(|e| e.to_string())?,
+    );
+
+    let pd_base = format!("https://pd.{}.a.pvp.net", shard);
+
+    // Try modern POST /store/v3/storefront/{puuid} first, then GET /store/v2/storefront/{puuid}
+    let mut store_json: Option<Value> = None;
+    if let Ok(resp) = client
+        .post(format!("{}/store/v3/storefront/{}", pd_base, tokens.puuid))
+        .headers(headers.clone())
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+    {
+        if resp.status().is_success() {
+            if let Ok(json) = resp.json::<Value>().await {
+                if json.get("SkinsPanelLayout").is_some() {
+                    store_json = Some(json);
+                }
+            }
+        }
+    }
+
+    if store_json.is_none() {
+        if let Ok(resp) = client
+            .get(format!("{}/store/v2/storefront/{}", pd_base, tokens.puuid))
+            .headers(headers)
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(json) = resp.json::<Value>().await {
+                    store_json = Some(json);
+                }
+            }
+        }
+    }
+
+    let json = store_json.ok_or_else(|| "Could not fetch store data from Riot.".to_string())?;
+
+    // 1. Daily Store
+    let daily_remaining_seconds = json["SkinsPanelLayout"]["SingleItemOffersRemainingDurationInSeconds"]
+        .as_u64()
+        .unwrap_or(0);
+
+    let mut daily_offers = Vec::new();
+    if let Some(offers) = json["SkinsPanelLayout"]["SingleItemStoreOffers"].as_array() {
+        for o in offers {
+            if let Some(uuid) = o["OfferID"].as_str() {
+                let cost = o["Cost"][VP_CURRENCY_ID].as_u64().unwrap_or(0) as u32;
+                daily_offers.push(StoreOffer {
+                    uuid: uuid.to_string(),
+                    cost,
+                });
+            }
+        }
+    } else if let Some(ids) = json["SkinsPanelLayout"]["SingleItemOffers"].as_array() {
+        for id in ids {
+            if let Some(uuid) = id.as_str() {
+                daily_offers.push(StoreOffer {
+                    uuid: uuid.to_string(),
+                    cost: 0,
+                });
+            }
+        }
+    }
+
+    // 2. Night Market (BonusStore)
+    let night_market = json.get("BonusStore").and_then(|bs| {
+        let offers_arr = bs["BonusStoreOffers"].as_array()?;
+        if offers_arr.is_empty() {
+            return None;
+        }
+        let rem = bs["BonusStoreRemainingDurationInSeconds"].as_u64().unwrap_or(0);
+        let mut offers = Vec::new();
+        for o in offers_arr {
+            let offer = &o["Offer"];
+            if let Some(uuid) = offer["OfferID"].as_str() {
+                let base_cost = offer["Cost"][VP_CURRENCY_ID].as_u64().unwrap_or(0) as u32;
+                let discount_cost = o["DiscountCosts"][VP_CURRENCY_ID].as_u64().unwrap_or(0) as u32;
+                let discount_percent = o["DiscountPercent"].as_u64().unwrap_or(0) as u32;
+                offers.push(NightMarketOffer {
+                    uuid: uuid.to_string(),
+                    base_cost,
+                    discount_cost,
+                    discount_percent,
+                });
+            }
+        }
+        Some(NightMarketData {
+            remaining_seconds: rem,
+            offers,
+        })
+    });
+
+    // 3. Accessories Store (AccessoryStore)
+    let accessories = json.get("AccessoryStore").and_then(|acc| {
+        let offers_arr = acc["AccessoryStoreOffers"].as_array()?;
+        if offers_arr.is_empty() {
+            return None;
+        }
+        let rem = acc["AccessoryStoreRemainingDurationInSeconds"].as_u64().unwrap_or(0);
+        let mut offers = Vec::new();
+        for o in offers_arr {
+            let offer = &o["Offer"];
+            let cost = offer["Cost"][KC_CURRENCY_ID].as_u64().unwrap_or(0) as u32;
+            if let Some(rewards) = offer["Rewards"].as_array() {
+                if let Some(first) = rewards.first() {
+                    if let (Some(uuid), Some(item_type_id)) = (
+                        first["ItemID"].as_str(),
+                        first["ItemTypeID"].as_str(),
+                    ) {
+                        offers.push(AccessoryOffer {
+                            uuid: uuid.to_string(),
+                            item_type_id: item_type_id.to_string(),
+                            cost,
+                        });
+                    }
+                }
+            }
+        }
+        Some(AccessoryStoreData {
+            remaining_seconds: rem,
+            offers,
+        })
+    });
+
+    Ok(FetchedStoreData {
+        daily_remaining_seconds,
+        daily_offers,
+        night_market,
+        accessories,
     })
 }

@@ -171,6 +171,7 @@ export function App() {
               onMove={moveAccount}
               onReorder={reorderAccounts}
               onRelogin={() => setIsAddModalOpen(true)}
+              onUpdate={updateAccount}
             />
           )}
 
@@ -207,8 +208,8 @@ export function App() {
         open={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         riotClientPath={riotClientPath}
-        onCaptured={(profileId, data, nickname, color) => {
-          upsertCapturedAccount(profileId, data, nickname, color);
+        onCaptured={(profileId, data, nickname) => {
+          upsertCapturedAccount(profileId, data, nickname);
           showToast(`Captured ${data.riotId} (${data.region})`);
         }}
       />
