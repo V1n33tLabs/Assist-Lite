@@ -17,6 +17,7 @@ export function App() {
   const [view, setView] = useState<"accounts" | "settings">("accounts");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [launchingId, setLaunchingId] = useState<string | null>(null);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
   const [toast, setToast] = useState<{ msg: string; error?: boolean } | null>(null);
 
   const {
@@ -37,6 +38,19 @@ export function App() {
   const showToast = (msg: string, error = false) => {
     setToast({ msg, error });
     setTimeout(() => setToast(null), 4000);
+  };
+
+  const handleInstallUpdate = async () => {
+    if (!update.downloadUrl || downloadingUpdate) return;
+    setDownloadingUpdate(true);
+    try {
+      await invoke("download_and_install_update", { url: update.downloadUrl });
+      showToast("Installer launched! Follow the setup wizard to finish updating.");
+    } catch {
+      if (update.releaseUrl) openUrl(update.releaseUrl);
+    } finally {
+      setDownloadingUpdate(false);
+    }
   };
 
   const handleLaunch = async (id: string) => {
@@ -130,11 +144,12 @@ export function App() {
             <div className="flex items-center gap-2">
               {update.downloadUrl && (
                 <button
-                  onClick={() => openUrl(update.downloadUrl!)}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold bg-[#ff4655] hover:bg-[#ff5e6c] text-white transition-all cursor-pointer shadow-sm"
+                  onClick={handleInstallUpdate}
+                  disabled={downloadingUpdate}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold bg-[#ff4655] hover:bg-[#ff5e6c] text-white transition-all cursor-pointer shadow-sm disabled:opacity-60"
                 >
                   <Download size={12} />
-                  <span>Download &amp; Install</span>
+                  <span>{downloadingUpdate ? "Downloading…" : "Download & Install"}</span>
                 </button>
               )}
               <button

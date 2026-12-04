@@ -148,6 +148,59 @@ async fn open_redeem_window(app: AppHandle, profile_id: String, account_name: St
     Ok(())
 }
 
+/// Downloads the new Valet.exe to %TEMP%, replaces the current executable in-place, and relaunches
+#[tauri::command]
+async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let resp = client
+        .get(&url)
+        .header("User-Agent", "Valet-Updater")
+        .send()
+        .await
+        .map_err(|e| format!("Download failed: {}", e))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Download returned HTTP {}", resp.status()));
+    }
+
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| format!("Failed to read update bytes: {}", e))?;
+
+    let temp_path = std::env::temp_dir().join("Valet_new.exe");
+    fs::write(&temp_path, &bytes)
+        .map_err(|e| format!("Failed to write update: {}", e))?;
+
+    let current_exe = std::env::current_exe()
+        .map_err(|e| format!("Could not locate current executable: {}", e))?;
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+        let script = format!(
+            "ping 127.0.0.1 -n 2 > nul & move /Y \"{}\" \"{}\" & start \"\" \"{}\"",
+            temp_path.display(),
+            current_exe.display(),
+            current_exe.display()
+        );
+        Command::new("cmd")
+            .args(["/C", &script])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Failed to launch updater: {}", e))?;
+    }
+
+    app.exit(0);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -163,6 +216,7 @@ pub fn run() {
             launch_account,
             delete_account_profile,
             open_redeem_window,
+            download_and_install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Assist Lite application");

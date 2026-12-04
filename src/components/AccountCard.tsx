@@ -794,7 +794,7 @@ export function AccountCard({
                 {matchesLoading && (
                   <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-400">
                     <Loader2 size={14} className="animate-spin text-[#00f0d6]" />
-                    <span>Loading recent competitive matches…</span>
+                    <span>Loading recent matches…</span>
                   </div>
                 )}
 
@@ -807,7 +807,7 @@ export function AccountCard({
                 {!matchesLoading && !matchesError && matchesData && (
                   matchesData.length === 0 ? (
                     <p className="py-4 text-center text-xs text-gray-400">
-                      No recent competitive matches found.
+                      No recent matches found.
                     </p>
                   ) : (
                     <div className="flex flex-col gap-2">

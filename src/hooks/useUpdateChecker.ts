@@ -77,15 +77,15 @@ export function useUpdateChecker() {
 
       const assets: Array<{ name: string; browser_download_url: string }> =
         Array.isArray(data.assets) ? data.assets : [];
-      const setupAsset = assets.find((a) =>
-        a.name.toLowerCase().endsWith("-setup.exe")
-      );
       const exeAsset = assets.find(
         (a) => a.name.toLowerCase() === "valet.exe"
       );
+      const setupAsset = assets.find((a) =>
+        a.name.toLowerCase().endsWith("-setup.exe")
+      );
       const downloadUrl =
-        setupAsset?.browser_download_url ??
         exeAsset?.browser_download_url ??
+        setupAsset?.browser_download_url ??
         data.html_url ??
         null;
 

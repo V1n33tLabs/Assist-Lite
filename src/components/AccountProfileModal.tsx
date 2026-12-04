@@ -408,7 +408,7 @@ export function AccountProfileModal({
                 <div className="flex items-center justify-between text-xs font-bold text-[#00f0d6] uppercase tracking-wider">
                   <span className="flex items-center gap-1.5">
                     <Swords size={13} />
-                    Recent Competitive Matches
+                    Recent Matches
                   </span>
                 </div>
                 <div className="flex flex-col gap-2">

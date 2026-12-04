@@ -97,7 +97,7 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath, updateInfo 
                   <div className="flex items-center gap-2">
                     <span className="font-black text-lg text-white tracking-wider">VALET</span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff4655]/20 text-[#ff4655] border border-[#ff4655]/30">
-                      v0.2.6
+                      v0.2.7
                     </span>
                   </div>
                   <p className="text-xs text-gray-300 mt-0.5 font-medium">
@@ -119,7 +119,7 @@ export function SettingsView({ riotClientPath, onSaveRiotClientPath, updateInfo 
                   <ExternalLink size={12} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
               </div>
-              <InfoRow label="Application Version" value="0.2.6 (Stable)" />
+              <InfoRow label="Application Version" value="0.2.7 (Stable)" />
               <InfoRow label="Engine" value="Rust + Local RSO Session Protocol" />
               <InfoRow label="Frontend Stack" value="Tauri v2 + React 19 + Tailwind v4" />
               <InfoRow label="Vanguard Compliance" value="100% Safe (Uses official Riot Client)" />
