@@ -178,20 +178,27 @@ async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), 
 
     let current_exe = std::env::current_exe()
         .map_err(|e| format!("Could not locate current executable: {}", e))?;
+    let current_str = current_exe.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    let temp_str = temp_path.to_string_lossy().trim_start_matches(r"\\?\").to_string();
 
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-        let script = format!(
-            "ping 127.0.0.1 -n 2 > nul & move /Y \"{}\" \"{}\" & start \"\" \"{}\"",
-            temp_path.display(),
-            current_exe.display(),
-            current_exe.display()
+        let bat_path = std::env::temp_dir().join("valet_update.bat");
+        let bat_content = format!(
+            "@echo off\r\nping 127.0.0.1 -n 2 > nul\r\nmove /Y \"{}\" \"{}\"\r\nstart \"\" \"{}\"\r\ndel \"%~f0\"\r\n",
+            temp_str,
+            current_str,
+            current_str
         );
+        fs::write(&bat_path, bat_content)
+            .map_err(|e| format!("Failed to write updater script: {}", e))?;
+
+        let bat_str = bat_path.to_string_lossy().trim_start_matches(r"\\?\").to_string();
         Command::new("cmd")
-            .args(["/C", &script])
+            .args(["/C", &bat_str])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| format!("Failed to launch updater: {}", e))?;

@@ -1,6 +1,6 @@
 [package]
 name = "valet"
-version = "0.2.7"
+version = "0.2.6"
 description = "Valet: Riot account switcher and manager"
 authors = ["you"]
 edition = "2024"
